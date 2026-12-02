@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import {
   Activity, Cpu, HeartPulse, Share2, Database, User, Eye, EyeOff, Lock, ArrowRight, Wrench,
-  ShieldCheck, AlertTriangle, Users,
+  ShieldCheck, AlertTriangle, Users, Stethoscope, Briefcase, FileText, HeartHandshake, ClipboardList,
 } from 'lucide-react';
-import logoIngenieriaClinica from '../../assets/logo-ingenieria-clinica.png';
 
 // Empresas del grupo mostradas en el login — solo de marca, independiente de la lista de
 // empresas (tenants) que vienen del servidor: aquí se ven las 7 aunque alguna todavía no
@@ -101,16 +100,28 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
     }
   };
 
-  // Constelación decorativa alrededor del logo — puramente visual (sin texto, sin
-  // datos), evoca ingeniería biomédica / tecnología / conectividad / equipos médicos /
-  // gestión de información. A propósito NO es una grilla de 4 tarjetas.
-  const DECOR_ICONS = [
+  // Constelación decorativa alrededor de la insignia del módulo — puramente visual (sin
+  // texto, sin datos). Biomédica evoca ingeniería/tecnología/equipos médicos; Gestión Humana
+  // evoca expedientes/contratos/bienestar del colaborador. A propósito NO es una grilla de
+  // 4 tarjetas.
+  const DECOR_ICONS = esRRHH ? [
+    { Icon: Briefcase, style: { top: '6%', left: '2%' }, size: 34, color: '#C2410C', delay: '0s' },
+    { Icon: FileText, style: { top: '2%', right: '10%' }, size: 30, color: '#EA580C', delay: '.7s' },
+    { Icon: HeartHandshake, style: { bottom: '22%', left: '-2%' }, size: 32, color: '#F59E0B', delay: '1.3s' },
+    { Icon: ClipboardList, style: { bottom: '10%', right: '4%' }, size: 30, color: '#FB923C', delay: '.4s' },
+    { Icon: ShieldCheck, style: { top: '46%', right: '-4%' }, size: 28, color: '#9A3412', delay: '1s' },
+  ] : [
     { Icon: Activity, style: { top: '6%', left: '2%' }, size: 34, color: '#2F8FD1', delay: '0s' },
     { Icon: Cpu, style: { top: '2%', right: '10%' }, size: 30, color: '#3CAA55', delay: '.7s' },
     { Icon: HeartPulse, style: { bottom: '22%', left: '-2%' }, size: 32, color: '#F2994A', delay: '1.3s' },
     { Icon: Share2, style: { bottom: '10%', right: '4%' }, size: 30, color: '#4FC3E7', delay: '.4s' },
     { Icon: Database, style: { top: '46%', right: '-4%' }, size: 28, color: '#173B6C', delay: '1s' },
   ];
+  const ModuloIcon = esRRHH ? Users : Stethoscope;
+  const insigniaGradiente = esRRHH
+    ? 'linear-gradient(135deg, #C2410C 0%, #E8603C 100%)'
+    : 'linear-gradient(135deg, #173B6C 0%, #2F8FD1 60%, #3CAA55 130%)';
+  const insigniaSombra = esRRHH ? 'rgba(194,65,12,0.5)' : 'rgba(23,59,108,0.4)';
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 lg:p-8 relative overflow-hidden"
@@ -166,26 +177,34 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
             </p>
           </div>
 
-          {/* LOGO — elemento principal de la pantalla, con halo y constelación decorativa.
-              Los íconos decorativos se anclan a una caja del mismo tamaño visual del logo
-              (no al alto completo del panel), para que la constelación quede pegada a la marca. */}
+          {/* INSIGNIA DEL MÓDULO — elemento principal de la pantalla, con halo, constelación
+              decorativa y una capa de profundidad (ficha girada detrás + brillo/sombra
+              internos) para que no se vea como un cuadro de color plano. Los íconos
+              decorativos se anclan a una caja del mismo tamaño visual de la insignia (no al
+              alto completo del panel), para que la constelación quede pegada a la marca. */}
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
               <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(47,143,209,0.18) 0%, rgba(60,170,85,0.10) 55%, transparent 75%)' }} aria-hidden="true" />
-              {!esRRHH && DECOR_ICONS.map(({ Icon, style, size, color, delay }, i) => (
+              {DECOR_ICONS.map(({ Icon, style, size, color, delay }, i) => (
                 <div key={i} className="login-decor absolute rounded-2xl flex items-center justify-center"
                   style={{ ...style, width: size, height: size, background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(4px)', boxShadow: '0 10px 22px -10px rgba(23,59,108,0.28)', animationDelay: delay }}>
                   <Icon size={size * 0.5} style={{ color }} />
                 </div>
               ))}
               <div className="login-illus absolute inset-0 flex items-center justify-center z-10">
-                {esRRHH ? (
-                  <span className="flex items-center justify-center text-white" style={{ width: 220, height: 220, borderRadius: 56, background: 'linear-gradient(135deg, #C2410C 0%, #E8603C 100%)', boxShadow: '0 30px 60px -24px rgba(194,65,12,0.55)' }}>
-                    <Users size={110} strokeWidth={1.6} aria-hidden="true" />
+                <div className="relative" style={{ width: 220, height: 220 }}>
+                  {/* ficha girada detrás — da sensación de capas en vez de un bloque plano */}
+                  <span className="absolute inset-0 rounded-[56px]" style={{ background: insigniaGradiente, opacity: 0.3, transform: 'rotate(10deg) scale(0.92)' }} aria-hidden="true" />
+                  <span className="relative flex items-center justify-center text-white w-full h-full"
+                    style={{
+                      borderRadius: 56,
+                      background: insigniaGradiente,
+                      boxShadow: `0 30px 60px -24px ${insigniaSombra}, inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -14px 26px rgba(0,0,0,0.14)`,
+                    }}>
+                    <span className="absolute rounded-[44px] border border-white/25" style={{ inset: 16 }} aria-hidden="true" />
+                    <ModuloIcon size={100} strokeWidth={1.5} aria-hidden="true" />
                   </span>
-                ) : (
-                  <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={300} height={300} style={{ objectFit: 'contain' }} />
-                )}
+                </div>
               </div>
             </div>
           </div>
@@ -198,11 +217,6 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               <button type="button" onClick={onBack} className="login-fast text-2xs font-semibold text-slate-400 hover:text-slate-600 mb-3 -mt-2">
                 ← Volver al inicio
               </button>
-            )}
-            {!esRRHH && (
-              <div className="mb-3 flex items-center justify-center">
-                <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />
-              </div>
             )}
             <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
