@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   Activity, Cpu, HeartPulse, Share2, Database, User, Eye, EyeOff, Lock, ArrowRight, Wrench,
-  ShieldCheck, AlertTriangle,
+  ShieldCheck, AlertTriangle, Users,
 } from 'lucide-react';
 import logoIngenieriaClinica from '../../assets/logo-ingenieria-clinica.png';
 import logoMacromed from '../../assets/logo-macromed.jpg';
@@ -44,7 +44,10 @@ const LOGIN_SCREEN_STYLES = `
     .login-illus, .login-decor, .login-glow, .login-bg-blob, .login-card-wrap, .login-field-in { animation: none; }
   }
 `;
-export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack }) {
+// `modulo`: el área elegida en la landing ('biomedica' | 'rrhh'). Cambia textos e identidad:
+// el logo de Ingeniería Clínica es solo de Biomédica.
+export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, modulo = 'biomedica' }) {
+  const esRRHH = modulo === 'rrhh';
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -138,9 +141,13 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack }
             <div className="w-12 h-1 rounded-full mt-3 mb-4" style={{ background: 'linear-gradient(90deg, #173B6C 0%, #3CAA55 100%)' }} />
             <p className="text-lg leading-snug">
               <span className="font-bold" style={{ color: '#173B6C' }}>Sistema Integral para la Gestión</span><br />
-              <span className="font-bold" style={{ color: '#3CAA55' }}>de Equipos Biomédicos</span>
+              <span className="font-bold" style={{ color: esRRHH ? '#C2410C' : '#3CAA55' }}>{esRRHH ? 'del Talento Humano' : 'de Equipos Biomédicos'}</span>
             </p>
-            <p className="text-sm text-slate-500 mt-3 max-w-sm">Controla, gestiona y optimiza el ciclo de vida de tus equipos biomédicos de forma inteligente y eficiente.</p>
+            <p className="text-sm text-slate-500 mt-3 max-w-sm">
+              {esRRHH
+                ? 'Expedientes digitales de los colaboradores: documentos, contratos, vacunación y dotación en un solo lugar.'
+                : 'Controla, gestiona y optimiza el ciclo de vida de tus equipos biomédicos de forma inteligente y eficiente.'}
+            </p>
           </div>
 
           {/* LOGO — elemento principal de la pantalla, con halo y constelación decorativa.
@@ -149,14 +156,20 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack }
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
               <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(47,143,209,0.18) 0%, rgba(60,170,85,0.10) 55%, transparent 75%)' }} aria-hidden="true" />
-              {DECOR_ICONS.map(({ Icon, style, size, color, delay }, i) => (
+              {!esRRHH && DECOR_ICONS.map(({ Icon, style, size, color, delay }, i) => (
                 <div key={i} className="login-decor absolute rounded-2xl flex items-center justify-center"
                   style={{ ...style, width: size, height: size, background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(4px)', boxShadow: '0 10px 22px -10px rgba(23,59,108,0.28)', animationDelay: delay }}>
                   <Icon size={size * 0.5} style={{ color }} />
                 </div>
               ))}
               <div className="login-illus absolute inset-0 flex items-center justify-center z-10">
-                <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={300} height={300} style={{ objectFit: 'contain' }} />
+                {esRRHH ? (
+                  <span className="flex items-center justify-center text-white" style={{ width: 220, height: 220, borderRadius: 56, background: 'linear-gradient(135deg, #C2410C 0%, #E8603C 100%)', boxShadow: '0 30px 60px -24px rgba(194,65,12,0.55)' }}>
+                    <Users size={110} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                ) : (
+                  <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={300} height={300} style={{ objectFit: 'contain' }} />
+                )}
               </div>
             </div>
           </div>
@@ -171,10 +184,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack }
               </button>
             )}
             <div className="mb-3 flex items-center justify-center gap-3">
-              <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />
+              {!esRRHH && <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />}
               <img src={logoMacromed} alt="Macromed Coop." width={96} height={96} style={{ objectFit: 'contain' }} />
             </div>
-            <div className="text-xl font-bold tracking-wide text-center" style={{ color: '#173B6C' }}>CMMS BIOMÉDICA</div>
+            <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
 
             <form onSubmit={submit} className="space-y-4">
@@ -223,16 +236,21 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack }
               </button>
             </form>
 
-            <div className="flex items-center gap-2 mt-5 mb-1">
-              <div className="flex-1 h-px bg-slate-200" />
-              <span className="text-3xs uppercase tracking-wide text-slate-400 font-semibold">¿Eres coordinador de sede?</span>
-              <div className="flex-1 h-px bg-slate-200" />
-            </div>
+            {/* Reportar falla es del área biomédica (equipos), no de Gestión Humana. */}
+            {!esRRHH && (
+              <>
+                <div className="flex items-center gap-2 mt-5 mb-1">
+                  <div className="flex-1 h-px bg-slate-200" />
+                  <span className="text-3xs uppercase tracking-wide text-slate-400 font-semibold">¿Eres coordinador de sede?</span>
+                  <div className="flex-1 h-px bg-slate-200" />
+                </div>
 
-            <button onClick={onReportarFalla} type="button"
-              className="login-fast login-btn-report w-full mt-2 rounded-xl py-3 text-sm font-bold text-white flex items-center justify-center gap-2">
-              <Wrench size={16} /> Reportar una falla de equipo
-            </button>
+                <button onClick={onReportarFalla} type="button"
+                  className="login-fast login-btn-report w-full mt-2 rounded-xl py-3 text-sm font-bold text-white flex items-center justify-center gap-2">
+                  <Wrench size={16} /> Reportar una falla de equipo
+                </button>
+              </>
+            )}
 
             <div className="flex items-center justify-center gap-3 text-3xs text-slate-400 mt-6">
               <span className="flex items-center gap-1"><Lock size={10} /> Conexión segura</span>

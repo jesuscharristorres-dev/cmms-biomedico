@@ -34,6 +34,7 @@ import login from './api/login.js';
 import personal from './api/personal.js';
 import planesProgramas from './api/planes-programas.js';
 import reportesFalla from './api/reportes-falla.js';
+import rrhh from './api/rrhh.js';
 import tecnoComites from './api/tecno-comites.js';
 import tecnoReportes from './api/tecno-reportes.js';
 import tecnoTransversal from './api/tecno-transversal.js';
@@ -74,6 +75,7 @@ export function createApp() {
   ruta('/api/personal', personal);
   ruta('/api/planes-programas', planesProgramas);
   ruta('/api/reportes-falla', reportesFalla);
+  ruta('/api/rrhh', rrhh);
   ruta('/api/tecno-comites', tecnoComites);
   ruta('/api/tecno-reportes', tecnoReportes);
   ruta('/api/tecno-transversal', tecnoTransversal);

@@ -58,6 +58,10 @@ esa misma pantalla. Los valores iniciales están en `lib/empresas.js → EMPRESA
 1. Ve a **Administración → Usuarios → Nuevo usuario**.
 2. Completa nombre, email, contraseña (mínimo 8 caracteres), rol, empresa y estado.
 3. La empresa es obligatoria para los roles `EMPRESA` y `LECTURA`.
+4. Marca los **módulos** a los que entra: **Biomédica** y/o **Gestión Humana**. El SUPER_ADMIN
+   entra a todos. Los usuarios creados antes de existir Gestión Humana quedan solo con
+   Biomédica: a RRHH (hojas de vida, contratos, datos de salud) solo entra quien tenga la casilla.
+   El permiso se valida en el servidor en cada petición (`lib/auth.js → requireAuth`).
 
 Desde la tabla de usuarios puedes **editar**, **activar o desactivar**, **cambiar la empresa**,
 **cambiar el rol**, **restablecer la contraseña** o **eliminar**. Cualquier cambio de empresa,
@@ -166,8 +170,19 @@ npm test
 npm run build
 ```
 
-Despliegue: push a la rama conectada en Vercel. El proyecto usa 12 funciones serverless, dentro
-del límite del plan Hobby.
+Despliegue: push a la rama conectada en Vercel (plan Pro). Cada archivo de `api/` es una función
+serverless.
+
+## Módulo Gestión Humana
+
+- Frontend en `src/rrhh/` (`RRHHApp.jsx` es el contenedor del módulo); se descarga solo al entrar.
+- API en `api/rrhh.js`; reglas y almacenamiento en `lib/rrhh.js`. Cada expediente de colaborador
+  es su propio registro (`cmms:rrhh:exp:<id>`), con el conjunto de ids `cmms:rrhh:ids`; las funciones
+  del cargo van por empresa en `cmms:rrhh:cargos`.
+- Mismo aislamiento por empresa que Biomédica (`lib/tenancy.js`) y permiso del módulo `rrhh`.
+- Los documentos se guardan como enlaces (http/https), no como archivos.
+- Contratos: periodos de 3 meses con renovación automática; la alarma aparece 1 mes y 1 día
+  antes de terminar el periodo.
 
 ## 11. Preview vs Production
 
