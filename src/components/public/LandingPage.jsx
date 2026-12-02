@@ -164,11 +164,87 @@ const BENEFICIOS = [
 
 const ONDA_CTA = 'M0 110 ' + 'q87.5 -60 175 0 q87.5 60 175 0 '.repeat(4);
 
+// Datos del responsable legal — tomados del RUT de MACROMED S.A.S. (NIT 830.107.855-2),
+// cabeza del Grupo Empresarial MACROMED. Si el grupo define otra entidad como responsable
+// general más adelante, actualizar solo estas constantes.
+const RESPONSABLE = 'MACROMED S.A.S.';
+const RESPONSABLE_NIT = '830.107.855-2';
+const RESPONSABLE_DIRECCION = 'Carrera 56 # 5C-38, Bogotá D.C., Colombia';
+const RESPONSABLE_CORREO = 'contabilidad@grupomacromedips.com.co';
+const RESPONSABLE_TELEFONO = '(601) 742 7846';
+const EMPRESAS_GRUPO = ['MACROMED S.A.S.', 'MACROMED COOP', 'MEIDE S.A.S.', 'NP MEDICAL IPS S.A.S.', 'DIAGNOSTIK LAB CLINIC', 'AUNAR SALUD S.A.S.', 'DISPOMED SAS'];
+
+// Términos y condiciones de uso, y política de tratamiento de datos personales — contenido
+// legal mostrado en el pie de la landing (ver ModalLegal). Avisado al usuario: esto es un
+// borrador razonable, no una revisión jurídica; antes de tratarlo como la política oficial y
+// vinculante del grupo, debe revisarlo un abogado, en especial por tratarse de datos de salud
+// (módulo Gestión Humana), que la ley clasifica como datos sensibles.
+const DOCS_LEGALES = {
+  terminos: {
+    titulo: 'Términos y condiciones de uso',
+    secciones: [
+      { h: '1. Responsable de la plataforma', p: [
+        `La Plataforma Integral de Gestión es operada por ${RESPONSABLE} (NIT ${RESPONSABLE_NIT}), en representación del Grupo Empresarial MACROMED, conformado por ${EMPRESAS_GRUPO.join(', ')}.`,
+        `Dirección: ${RESPONSABLE_DIRECCION}. Correo de contacto: ${RESPONSABLE_CORREO}. Teléfono: ${RESPONSABLE_TELEFONO}.`,
+      ] },
+      { h: '2. Objeto', p: [
+        'La plataforma centraliza la gestión de equipos biomédicos, talento humano y, en el futuro, seguridad y salud en el trabajo y calidad, para las empresas del Grupo Empresarial MACROMED y sus usuarios autorizados.',
+      ] },
+      { h: '3. Acceso y uso', p: [
+        'El acceso es exclusivo para personas autorizadas por el Grupo Empresarial MACROMED o por cada empresa cliente, mediante credenciales personales e intransferibles. El usuario es responsable de la confidencialidad de su contraseña y de toda actividad realizada con su cuenta.',
+        'Está prohibido usar la plataforma para fines distintos a los autorizados, intentar vulnerar su seguridad, o acceder a información de empresas o usuarios distintos a los propios, salvo que el rol asignado lo permita expresamente.',
+      ] },
+      { h: '4. Propiedad intelectual', p: [
+        'El software, el diseño, las marcas y los contenidos de la plataforma son propiedad del Grupo Empresarial MACROMED o de sus licenciantes. Los datos que cada empresa cliente carga (inventarios, expedientes, documentos) siguen siendo de su propiedad.',
+      ] },
+      { h: '5. Disponibilidad y responsabilidad', p: [
+        'La plataforma se desarrolla por etapas y puede presentar mantenimientos o interrupciones programadas. El Grupo Empresarial MACROMED no garantiza disponibilidad ininterrumpida y no responde por daños derivados de un uso indebido o no autorizado.',
+      ] },
+      { h: '6. Modificaciones', p: [
+        'Estos términos pueden actualizarse para reflejar cambios en la plataforma o en la normativa aplicable. La versión vigente es siempre la publicada en esta página.',
+      ] },
+      { h: '7. Ley aplicable', p: [
+        'Estos términos se rigen por las leyes de la República de Colombia.',
+      ] },
+    ],
+  },
+  datos: {
+    titulo: 'Política de tratamiento de datos personales',
+    secciones: [
+      { h: '1. Responsable del tratamiento', p: [
+        `${RESPONSABLE} (NIT ${RESPONSABLE_NIT}), en representación del Grupo Empresarial MACROMED (${EMPRESAS_GRUPO.join(', ')}), es responsable del tratamiento de los datos personales que se registran en esta plataforma.`,
+        `Dirección: ${RESPONSABLE_DIRECCION}. Correo de contacto: ${RESPONSABLE_CORREO}. Teléfono: ${RESPONSABLE_TELEFONO}.`,
+      ] },
+      { h: '2. Marco normativo', p: [
+        'Esta política se rige por la Ley 1581 de 2012, el Decreto 1377 de 2013 y el Decreto 1074 de 2015 de la República de Colombia, que regulan la protección de datos personales y el derecho de habeas data.',
+      ] },
+      { h: '3. Datos que se tratan', p: [
+        'Datos de identificación y contacto de los usuarios de la plataforma (nombre, correo, rol, empresa).',
+        'En el módulo de Gestión Humana: datos de los colaboradores de cada empresa cliente, incluyendo documentos de identidad, contratos, y datos de vacunación — estos últimos son datos de salud, clasificados por la ley como datos sensibles, y se tratan únicamente con la autorización del titular y para los fines propios de la relación laboral.',
+      ] },
+      { h: '4. Finalidad del tratamiento', p: [
+        'Gestionar el acceso y uso de la plataforma, administrar el inventario de equipos biomédicos y su mantenimiento, y administrar el expediente digital de los colaboradores de cada empresa cliente (contratos, documentación, dotación y vacunación), dentro del marco de la relación laboral o contractual correspondiente.',
+      ] },
+      { h: '5. Derechos del titular (habeas data)', p: [
+        'Como titular de datos personales, usted tiene derecho a: conocer, actualizar y rectificar sus datos; solicitar prueba de la autorización otorgada; ser informado sobre el uso dado a sus datos; presentar quejas ante la Superintendencia de Industria y Comercio; revocar la autorización y/o solicitar la supresión del dato, cuando no exista un deber legal o contractual que impida eliminarlo; y acceder de forma gratuita a sus datos personales.',
+      ] },
+      { h: '6. Cómo ejercer estos derechos', p: [
+        `Puede ejercer estos derechos escribiendo a ${RESPONSABLE_CORREO}, indicando su nombre completo, la empresa a la que pertenece, y una descripción clara de su solicitud.`,
+      ] },
+      { h: '7. Seguridad de la información', p: [
+        'El Grupo Empresarial MACROMED aplica medidas técnicas y organizativas razonables para proteger los datos personales contra acceso no autorizado, pérdida o alteración, incluyendo control de acceso por roles y aislamiento de la información entre empresas.',
+      ] },
+      { h: '8. Vigencia', p: [
+        'Esta política rige desde su publicación y permanecerá vigente mientras el Grupo Empresarial MACROMED trate datos personales a través de esta plataforma.',
+      ] },
+    ],
+  },
+};
+
 const NAV = [
   { href: '#inicio', label: 'Inicio' },
   { href: '#modulos', label: 'Módulos' },
   { href: '#como-funciona', label: 'Cómo funciona' },
-  { href: '#hoja-de-ruta', label: 'Hoja de ruta' },
 ];
 
 /* ------------------------------ piezas ------------------------------ */
@@ -215,6 +291,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectorOpen, setSelectorOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(null); // null | 'terminos' | 'datos'
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [moduloSel, setModuloSel] = useState('bio');
   const [demoMod, setDemoMod] = useState('bio');
@@ -468,7 +545,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               {sel.live ? (
                 <button type="button" onClick={() => irAIniciarSesion(sel.id)} className="pig-btn pig-bp" style={{ ...btnPrimario, justifyContent: 'center', padding: '15px 20px' }}>Ingresar al módulo</button>
               ) : (
-                <a href="#hoja-de-ruta" className="pig-btn" style={{ ...btnSecundario, justifyContent: 'center', textDecoration: 'none', fontWeight: 700 }}>Ver hoja de ruta</a>
+                <span style={{ textAlign: 'center', fontWeight: 700, fontSize: 15, color: '#B45309', background: '#FEF3C7', borderRadius: 14, padding: '15px 20px' }}>En desarrollo · próximamente</span>
               )}
             </div>
           </div>
@@ -551,6 +628,22 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
         </div>
       </section>
 
+      {/* ===== TRABAJO REAL ===== */}
+      <section id="trabajo-real" style={{ background: '#F8FAFC', borderTop: '1px solid #EEF2F7' }}>
+        <div style={{ ...contenedor, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 56, alignItems: 'center' }}>
+          <div className="pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <SectionTitle>Detrás de cada registro, trabajo técnico real.</SectionTitle>
+            <Lead>Cada mantenimiento, calibración y hoja de vida que ves en la plataforma viene de un técnico biomédico revisando el equipo en sitio — la plataforma organiza ese trabajo, no lo reemplaza.</Lead>
+          </div>
+          <div className="pig-rv" style={{ position: 'relative', minHeight: 360 }}>
+            <img src="/landing/tecnico-desfibrilador.jpg" alt="Técnico biomédico revisando un desfibrilador y un analizador de equipos en el taller"
+              style={{ position: 'absolute', left: 0, top: 0, width: '78%', borderRadius: 22, boxShadow: '0 40px 80px -40px rgba(11,18,32,.45)', border: '1px solid #E2E8F0' }} />
+            <img src="/landing/tecnico-bomba-infusion.jpg" alt="Técnico biomédico calibrando una bomba de infusión con un multímetro y una llave de torque"
+              style={{ position: 'absolute', right: 0, bottom: 0, width: '58%', borderRadius: 18, boxShadow: '0 30px 60px -28px rgba(11,18,32,.5)', border: '4px solid #F8FAFC' }} />
+          </div>
+        </div>
+      </section>
+
       {/* ===== NÚCLEO COMÚN ===== */}
       <section id="nucleo" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(700px 500px at 50% 55%, rgba(34,211,238,.14), transparent 65%), linear-gradient(180deg, #F5F9FF, #EEF5FF)' }}>
         <div style={{ ...contenedor, display: 'flex', flexDirection: 'column', gap: 48 }}>
@@ -586,26 +679,6 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===== HOJA DE RUTA ===== */}
-      <section id="hoja-de-ruta" style={{ background: '#FFFFFF' }}>
-        <div style={{ ...contenedor, display: 'flex', flexDirection: 'column', gap: 56 }}>
-          <div className="pig-rv" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: '20px 64px', alignItems: 'end' }}>
-            <SectionTitle>Hoja de ruta</SectionTitle>
-            <Lead>La plataforma crece por etapas: nació en la gestión biomédica y avanza hacia toda la organización.</Lead>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-            <div aria-hidden="true" style={{ position: 'relative', height: 8, borderRadius: 8, background: 'repeating-linear-gradient(90deg, #CBD5E1 0 10px, transparent 10px 18px)' }}>
-              <div className="pig-fill" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '46%', borderRadius: 8, background: 'linear-gradient(90deg, #22C55E 0%, #22C55E 66%, #F59E0B 100%)' }} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
-              <Etapa etiqueta="Etapa 1 · En operación" titulo="Biomédica y Gestión Humana" texto="Equipos biomédicos (inventario, mantenimientos, calibraciones, tecnovigilancia) y expedientes digitales de los colaboradores, funcionando hoy." tipo="ok" />
-              <Etapa etiqueta="Etapa 2 · En desarrollo" titulo="Nuevas áreas" texto="SST y Calidad se están construyendo sobre el mismo núcleo. Aún no están disponibles." tipo="dev" />
-              <Etapa etiqueta="Etapa 3 · Visión" titulo="Plataforma corporativa" texto="Todas las áreas integradas, con información centralizada para la toma de decisiones." tipo="vision" />
-            </div>
           </div>
         </div>
       </section>
@@ -650,6 +723,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
       </section>
 
       {selectorOpen && <SelectorModulos onClose={() => setSelectorOpen(false)} onElegir={irAIniciarSesion} />}
+      {legalOpen && <ModalLegal doc={legalOpen} onClose={() => setLegalOpen(null)} />}
 
       <footer style={{ background: '#FFFFFF', borderTop: '1px solid #E2E8F0', color: '#64748B' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '28px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 14 }}>
@@ -662,6 +736,15 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             <button type="button" onClick={abrirSelector} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Iniciar sesión</button>
             <span style={{ color: '#94A3B8' }}>Versión 2.0</span>
           </span>
+        </div>
+        <div style={{ borderTop: '1px solid #EEF2F7' }}>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 13 }}>
+            <span style={{ color: '#94A3B8' }}>© {new Date().getFullYear()} Grupo Empresarial MACROMED. Todos los derechos reservados.</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => setLegalOpen('terminos')} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Términos y condiciones</button>
+              <button type="button" onClick={() => setLegalOpen('datos')} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Tratamiento de datos personales</button>
+            </span>
+          </div>
         </div>
       </footer>
     </div>
@@ -720,6 +803,50 @@ function SelectorModulos({ onClose, onElegir }) {
                 {m.live ? <>Iniciar sesión <ArrowRight size={16} aria-hidden="true" /></> : 'Próximamente'}
               </span>
             </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal con el texto legal (términos y condiciones, o tratamiento de datos personales) —
+// mismo patrón de diálogo que SelectorModulos (overlay, Escape para cerrar, foco inicial).
+function ModalLegal({ doc, onClose }) {
+  const cerrarBoton = useRef(null);
+  const data = DOCS_LEGALES[doc];
+  useEffect(() => {
+    const previo = document.activeElement;
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cerrarBoton.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflowPrevio;
+      previo?.focus?.();
+    };
+  }, [onClose]);
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(11,18,32,.45)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, animation: 'pig-pop .25s ease both' }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="pig-legal-titulo" onClick={(e) => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 720, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 40px 100px -30px rgba(11,18,32,.6)', padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+          <h2 id="pig-legal-titulo" style={{ ...H, margin: 0, fontWeight: 800, fontSize: 24, letterSpacing: '-0.02em' }}>{data.titulo}</h2>
+          <button ref={cerrarBoton} type="button" onClick={onClose} aria-label="Cerrar" style={{ width: 40, height: 40, flex: 'none', borderRadius: 12, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#0B1220', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {data.secciones.map((s) => (
+            <div key={s.h} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <h3 style={{ ...H, margin: 0, fontWeight: 700, fontSize: 15, color: '#0B1220' }}>{s.h}</h3>
+              {s.p.map((parrafo, i) => (
+                <p key={i} style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#475569' }}>{parrafo}</p>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -802,19 +929,3 @@ function SeccionPlaneada() {
   );
 }
 
-function Etapa({ etiqueta, titulo, texto, tipo }) {
-  const estilos = {
-    ok: { card: { background: '#FFFFFF', border: '1.5px solid #22C55E', boxShadow: '0 20px 40px -30px rgba(34,197,94,.6)' }, badge: { color: '#15803D', background: '#DCFCE7' }, dot: { background: '#22C55E' } },
-    dev: { card: { background: '#FFFFFF', border: '1.5px dashed #F59E0B' }, badge: { color: '#B45309', background: '#FEF3C7' }, dot: { background: '#F59E0B' } },
-    vision: { card: { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }, badge: { color: '#475569', background: '#E2E8F0' }, dot: { border: '1.5px solid #64748B' } },
-  }[tipo];
-  return (
-    <div className="pig-rv pig-lift" style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 30, borderRadius: 22, ...estilos.card }}>
-      <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, padding: '6px 12px', borderRadius: 999, ...estilos.badge }}>
-        <span style={{ width: 7, height: 7, borderRadius: '50%', boxSizing: 'border-box', ...estilos.dot }} />{etiqueta}
-      </span>
-      <h3 style={{ ...H, margin: 0, fontWeight: 800, fontSize: 26, letterSpacing: '-0.02em', color: tipo === 'vision' ? '#334155' : '#0B1220' }}>{titulo}</h3>
-      <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: '#475569' }}>{texto}</p>
-    </div>
-  );
-}
