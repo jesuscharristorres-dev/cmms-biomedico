@@ -551,6 +551,22 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
         </div>
       </section>
 
+      {/* ===== TRABAJO REAL ===== */}
+      <section id="trabajo-real" style={{ background: '#F8FAFC', borderTop: '1px solid #EEF2F7' }}>
+        <div style={{ ...contenedor, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 56, alignItems: 'center' }}>
+          <div className="pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <SectionTitle>Detrás de cada registro, trabajo técnico real.</SectionTitle>
+            <Lead>Cada mantenimiento, calibración y hoja de vida que ves en la plataforma viene de un técnico biomédico revisando el equipo en sitio — la plataforma organiza ese trabajo, no lo reemplaza.</Lead>
+          </div>
+          <div className="pig-rv" style={{ position: 'relative', minHeight: 360 }}>
+            <img src="/landing/tecnico-desfibrilador.jpg" alt="Técnico biomédico revisando un desfibrilador y un analizador de equipos en el taller"
+              style={{ position: 'absolute', left: 0, top: 0, width: '78%', borderRadius: 22, boxShadow: '0 40px 80px -40px rgba(11,18,32,.45)', border: '1px solid #E2E8F0' }} />
+            <img src="/landing/tecnico-bomba-infusion.jpg" alt="Técnico biomédico calibrando una bomba de infusión con un multímetro y una llave de torque"
+              style={{ position: 'absolute', right: 0, bottom: 0, width: '58%', borderRadius: 18, boxShadow: '0 30px 60px -28px rgba(11,18,32,.5)', border: '4px solid #F8FAFC' }} />
+          </div>
+        </div>
+      </section>
+
       {/* ===== NÚCLEO COMÚN ===== */}
       <section id="nucleo" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(700px 500px at 50% 55%, rgba(34,211,238,.14), transparent 65%), linear-gradient(180deg, #F5F9FF, #EEF5FF)' }}>
         <div style={{ ...contenedor, display: 'flex', flexDirection: 'column', gap: 48 }}>
