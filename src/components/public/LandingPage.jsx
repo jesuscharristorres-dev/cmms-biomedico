@@ -162,11 +162,18 @@ const NAV = [
 
 /* ------------------------------ piezas ------------------------------ */
 
+// Marca "Cuadrantes": cuatro módulos unidos por un punto central (el núcleo
+// común); la intensidad decreciente sugiere el crecimiento por etapas.
 function Logo({ size = 40 }) {
   return (
-    <span style={{ width: size, height: size, borderRadius: size * 0.3, background: 'linear-gradient(135deg, #2563EB, #22D3EE)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 20px -8px rgba(37,99,235,.6)', flex: 'none' }}>
-      <Layers size={size * 0.55} color="#FFFFFF" strokeWidth={2.2} aria-hidden="true" />
-    </span>
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ flex: 'none' }}>
+      <rect x="4" y="4" width="18" height="18" rx="6" fill="#2563EB" />
+      <rect x="26" y="4" width="18" height="18" rx="6" fill="#22D3EE" />
+      <rect x="4" y="26" width="18" height="18" rx="6" fill="#22D3EE" opacity=".55" />
+      <rect x="26" y="26" width="18" height="18" rx="6" fill="#2563EB" opacity=".35" />
+      <circle cx="24" cy="24" r="6.5" fill="#FFFFFF" />
+      <circle cx="24" cy="24" r="3.5" fill="#0B1220" />
+    </svg>
   );
 }
 
