@@ -5,7 +5,21 @@ import {
   ShieldCheck, AlertTriangle, Users,
 } from 'lucide-react';
 import logoIngenieriaClinica from '../../assets/logo-ingenieria-clinica.png';
-import logoMacromed from '../../assets/logo-macromed.jpg';
+
+// Empresas del grupo mostradas en el login — solo de marca, independiente de la lista de
+// empresas (tenants) que vienen del servidor: aquí se ven las 7 aunque alguna todavía no
+// exista como empresa en Administración (p. ej. MACROMED SAS/COOP y DISPOMED, antes de que se
+// complete esa tarea manual). Si una empresa nueva del grupo no tiene tenant propio no afecta
+// el login, solo esta vitrina visual.
+const LOGOS_GRUPO = [
+  { nombre: 'MACROMED S.A.S.', src: '/logos/MACROMED_SAS.png' },
+  { nombre: 'MACROMED COOP', src: '/logos/MACROMED.png' },
+  { nombre: 'MEIDE S.A.S.', src: '/logos/MEIDE.png' },
+  { nombre: 'NP MEDICAL IPS S.A.S.', src: '/logos/NP_MEDICAL.png' },
+  { nombre: 'DIAGNOSTIK LAB CLINIC', src: '/logos/DIAGNOSTIK.png' },
+  { nombre: 'AUNAR SALUD S.A.S.', src: '/logos/AUNAR.png' },
+  { nombre: 'DISPOMED SAS', src: '/logos/DISPOMED.jpg' },
+];
 
 /* ---------------------------------------------------------------- */
 /* PANTALLA DE ACCESO                                                 */
@@ -40,6 +54,8 @@ const LOGIN_SCREEN_STYLES = `
   .login-btn-report:hover { filter: brightness(1.06); box-shadow: 0 16px 28px -10px rgba(217,119,6,0.5); }
   .login-fast { transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease, color 200ms ease; }
   .login-dotgrid { background-image: radial-gradient(circle, #17417a20 1px, transparent 1px); background-size: 26px 26px; }
+  .login-grupo-logo { filter: grayscale(1) opacity(0.55); transition: filter 220ms ease, transform 220ms ease; }
+  .login-grupo-logo:hover { filter: grayscale(0) opacity(1); transform: translateY(-1px); }
   @media (prefers-reduced-motion: reduce) {
     .login-illus, .login-decor, .login-glow, .login-bg-blob, .login-card-wrap, .login-field-in { animation: none; }
   }
@@ -183,10 +199,11 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 ← Volver al inicio
               </button>
             )}
-            <div className="mb-3 flex items-center justify-center gap-3">
-              {!esRRHH && <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />}
-              <img src={logoMacromed} alt="Macromed Coop." width={96} height={96} style={{ objectFit: 'contain' }} />
-            </div>
+            {!esRRHH && (
+              <div className="mb-3 flex items-center justify-center">
+                <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />
+              </div>
+            )}
             <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
 
@@ -252,7 +269,17 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               </>
             )}
 
-            <div className="flex items-center justify-center gap-3 text-3xs text-slate-400 mt-6">
+            <div className="mt-7 pt-5 border-t border-slate-100">
+              <p className="text-3xs uppercase tracking-wide text-slate-400 font-semibold text-center mb-3">Empresas del grupo</p>
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+                {LOGOS_GRUPO.map(({ nombre, src }) => (
+                  <img key={nombre} src={src} alt={nombre} title={nombre}
+                    className="login-grupo-logo" style={{ height: 26, width: 'auto', objectFit: 'contain' }} />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 text-3xs text-slate-400 mt-5">
               <span className="flex items-center gap-1"><Lock size={10} /> Conexión segura</span>
               <span className="text-slate-300">·</span>
               <span className="flex items-center gap-1"><ShieldCheck size={10} /> Datos protegidos</span>
