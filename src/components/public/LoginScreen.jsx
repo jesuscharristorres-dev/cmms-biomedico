@@ -1,11 +1,25 @@
 // src/components/public/LoginScreen.jsx
 import { useState } from 'react';
 import {
-  Activity, Cpu, HeartPulse, Share2, Database, User, Eye, EyeOff, Lock, ArrowRight, Wrench,
-  ShieldCheck, AlertTriangle, Users,
+  User, Eye, EyeOff, Lock, ArrowRight, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
+  Briefcase, Users, Award, Coins, TrendingUp, HeartHandshake, CalendarClock, ClipboardList,
+  Syringe, Monitor, TestTube, Dna, Droplet, Thermometer, Activity, Cpu,
 } from 'lucide-react';
-import logoIngenieriaClinica from '../../assets/logo-ingenieria-clinica.png';
-import logoMacromed from '../../assets/logo-macromed.jpg';
+
+// Empresas del grupo mostradas en el login — solo de marca, independiente de la lista de
+// empresas (tenants) que vienen del servidor: aquí se ven las 7 aunque alguna todavía no
+// exista como empresa en Administración (p. ej. MACROMED SAS/COOP y DISPOMED, antes de que se
+// complete esa tarea manual). Si una empresa nueva del grupo no tiene tenant propio no afecta
+// el login, solo esta vitrina visual.
+const LOGOS_GRUPO = [
+  { nombre: 'MACROMED S.A.S.', src: '/logos/MACROMED_SAS.png' },
+  { nombre: 'MACROMED COOP', src: '/logos/MACROMED.png' },
+  { nombre: 'MEIDE S.A.S.', src: '/logos/MEIDE.png' },
+  { nombre: 'NP MEDICAL IPS S.A.S.', src: '/logos/NP_MEDICAL.png' },
+  { nombre: 'DIAGNOSTIK LAB CLINIC', src: '/logos/DIAGNOSTIK.png' },
+  { nombre: 'AUNAR SALUD S.A.S.', src: '/logos/AUNAR.png' },
+  { nombre: 'DISPOMED SAS', src: '/logos/DISPOMED.jpg' },
+];
 
 /* ---------------------------------------------------------------- */
 /* PANTALLA DE ACCESO                                                 */
@@ -85,16 +99,40 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
     }
   };
 
-  // Constelación decorativa alrededor del logo — puramente visual (sin texto, sin
-  // datos), evoca ingeniería biomédica / tecnología / conectividad / equipos médicos /
-  // gestión de información. A propósito NO es una grilla de 4 tarjetas.
-  const DECOR_ICONS = [
-    { Icon: Activity, style: { top: '6%', left: '2%' }, size: 34, color: '#2F8FD1', delay: '0s' },
-    { Icon: Cpu, style: { top: '2%', right: '10%' }, size: 30, color: '#3CAA55', delay: '.7s' },
-    { Icon: HeartPulse, style: { bottom: '22%', left: '-2%' }, size: 32, color: '#F2994A', delay: '1.3s' },
-    { Icon: Share2, style: { bottom: '10%', right: '4%' }, size: 30, color: '#4FC3E7', delay: '.4s' },
-    { Icon: Database, style: { top: '46%', right: '-4%' }, size: 28, color: '#173B6C', delay: '1s' },
+  // Constelación decorativa alrededor de la insignia del módulo — puramente visual (sin
+  // texto, sin datos), con sus íconos conectados al centro por líneas finas (ver el <svg>
+  // más abajo). Biomédica evoca equipos biomédicos reales + señales vitales; Gestión Humana
+  // evoca contratación/reconocimiento/nómina/desempeño/bienestar/horarios/expediente.
+  // Posiciones en órbita (ver posOrbita), no una grilla de tarjetas.
+  const DECOR_ICONS = esRRHH ? [
+    { Icon: Briefcase, size: 56, color: '#C2410C' },
+    { Icon: Users, size: 56, color: '#EA580C' },
+    { Icon: Award, size: 56, color: '#F59E0B' },
+    { Icon: Coins, size: 56, color: '#FB923C' },
+    { Icon: TrendingUp, size: 56, color: '#9A3412' },
+    { Icon: HeartHandshake, size: 56, color: '#DC2626' },
+    { Icon: CalendarClock, size: 56, color: '#D97706' },
+    { Icon: ClipboardList, size: 56, color: '#B45309' },
+  ] : [
+    { Icon: Syringe, size: 56, color: '#2F8FD1' },
+    { Icon: Monitor, size: 56, color: '#3CAA55' },
+    { Icon: TestTube, size: 56, color: '#F2994A' },
+    { Icon: Dna, size: 56, color: '#4FC3E7' },
+    { Icon: Droplet, size: 56, color: '#173B6C' },
+    { Icon: Thermometer, size: 56, color: '#1E6FA8' },
+    { Icon: Activity, size: 56, color: '#0E7490' },
+    { Icon: Cpu, size: 56, color: '#1D4ED8' },
   ];
+  // Posición de cada ícono en órbita alrededor del centro — ángulos repartidos en partes
+  // iguales, empezando arriba. `radio` en px, igual para todos.
+  const RADIO_ORBITA = 158;
+  function posOrbita(i, total) {
+    const ang = (-90 + (360 / total) * i) * (Math.PI / 180);
+    return { x: Math.cos(ang) * RADIO_ORBITA, y: Math.sin(ang) * RADIO_ORBITA };
+  }
+  const ModuloIcon = esRRHH ? Handshake : Stethoscope;
+  const insigniaSombra = esRRHH ? 'rgba(154,52,18,0.45)' : 'rgba(23,59,108,0.35)';
+  const insigniaColorIcono = esRRHH ? '#9A3412' : '#173B6C';
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 lg:p-8 relative overflow-hidden"
@@ -112,65 +150,83 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
 
       <div className="login-card-wrap flex flex-col lg:flex-row bg-white overflow-hidden relative" style={{ borderRadius: 28, boxShadow: '0 30px 70px -20px rgba(15,23,42,0.25)' }}>
 
-        {/* LADO IZQUIERDO — identidad institucional (logo Ingeniería Clínica) */}
-        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between gap-6 p-10"
-          style={{ background: 'linear-gradient(180deg, #F2F9FC 0%, #FFFFFF 55%, #F4FAF6 100%)' }}>
+        {/* LADO IZQUIERDO — fondo más saturado (gris azulado para Biomédica, gris cálido para
+            Gestión Humana) y texto centrado, para acercarse a la referencia que pidió el
+            usuario: menos "panel blanco con formas pastel" y más una superficie propia donde
+            la red de íconos y la tarjeta de empresas destacan por contraste real. */}
+        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between items-center text-center gap-6 p-10"
+          style={{ background: esRRHH ? 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)' : 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)' }}>
 
-          {/* formas orgánicas de fondo — paleta institucional */}
-          <div className="absolute -top-24 -left-28 w-96 h-96" style={{ background: 'linear-gradient(135deg, #4FC3E7 0%, #BFE6F5 100%)', opacity: 0.45, borderRadius: '62% 38% 55% 45% / 48% 42% 58% 52%' }} />
-          <div className="absolute top-10 left-14 w-16 h-16 rounded-full border-2 border-white/70" />
-          <div className="absolute -bottom-32 -left-10 w-80 h-80" style={{ background: 'linear-gradient(135deg, #3CAA55 0%, #D2EFDB 100%)', opacity: 0.4, borderRadius: '45% 55% 60% 40% / 55% 45% 55% 45%' }} />
-          <div className="absolute bottom-10 right-10 w-10 h-10 rounded-full border-2" style={{ borderColor: '#BEE3F2' }} />
-          <div className="absolute grid grid-cols-6 gap-1.5 top-8 right-10 opacity-40">
-            {Array.from({ length: 18 }).map((_, i) => <span key={i} className="w-1 h-1 rounded-full" style={{ background: '#4FC3E7' }} />)}
-          </div>
-          <div className="absolute grid grid-cols-8 gap-1.5 bottom-6 left-10 opacity-30">
-            {Array.from({ length: 16 }).map((_, i) => <span key={i} className="w-1 h-1 rounded-full bg-slate-400" />)}
-          </div>
-          {/* patrón discreto de conexiones — inspirado en redes biomédicas */}
-          <svg className="absolute inset-0 w-full h-full opacity-[0.14]" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M20,70 L92,45 L162,92 L232,52 M92,45 L112,124" stroke="#173B6C" strokeWidth="1.2" fill="none" />
-            <path d="M34,428 L104,462 L182,414 L262,452 M104,462 L124,384" stroke="#3CAA55" strokeWidth="1.2" fill="none" />
-            {[[20,70],[92,45],[162,92],[232,52],[112,124]].map(([cx,cy],i)=><circle key={'a'+i} cx={cx} cy={cy} r="3" fill="#173B6C" />)}
-            {[[34,428],[104,462],[182,414],[262,452],[124,384]].map(([cx,cy],i)=><circle key={'b'+i} cx={cx} cy={cy} r="3" fill="#3CAA55" />)}
-          </svg>
+          {/* motas dispersas — textura sutil, no son datos ni decoración con significado */}
+          {[[8,10],[92,16],[14,88],[88,80],[48,6],[6,52],[94,46],[30,94]].map(([lx, ly], i) => (
+            <span key={i} className="absolute rounded-full bg-white" style={{ left: `${lx}%`, top: `${ly}%`, width: 3, height: 3, opacity: 0.55 }} />
+          ))}
 
           {/* texto */}
           <div className="relative">
-            <h1 className="text-5xl font-extrabold tracking-tight" style={{ color: '#173B6C' }}>BIENVENIDO</h1>
-            <div className="w-12 h-1 rounded-full mt-3 mb-4" style={{ background: 'linear-gradient(90deg, #173B6C 0%, #3CAA55 100%)' }} />
-            <p className="text-lg leading-snug">
-              <span className="font-bold" style={{ color: '#173B6C' }}>Sistema Integral para la Gestión</span><br />
-              <span className="font-bold" style={{ color: esRRHH ? '#C2410C' : '#3CAA55' }}>{esRRHH ? 'del Talento Humano' : 'de Equipos Biomédicos'}</span>
-            </p>
-            <p className="text-sm text-slate-500 mt-3 max-w-sm">
-              {esRRHH
-                ? 'Expedientes digitales de los colaboradores: documentos, contratos, vacunación y dotación en un solo lugar.'
-                : 'Controla, gestiona y optimiza el ciclo de vida de tus equipos biomédicos de forma inteligente y eficiente.'}
-            </p>
+            <p className="text-xs font-bold tracking-[0.2em]" style={{ color: esRRHH ? '#9A3412' : '#173B6C' }}>BIENVENIDO</p>
+            <h1 className="text-2xl font-extrabold tracking-tight mt-1.5 max-w-xs mx-auto leading-snug" style={{ color: esRRHH ? '#7C2D12' : '#173B6C' }}>
+              Sistema Integral para la Gestión {esRRHH ? 'del Talento Humano' : 'de Equipos Biomédicos'}
+            </h1>
           </div>
 
-          {/* LOGO — elemento principal de la pantalla, con halo y constelación decorativa.
-              Los íconos decorativos se anclan a una caja del mismo tamaño visual del logo
-              (no al alto completo del panel), para que la constelación quede pegada a la marca. */}
+          {/* INSIGNIA DEL MÓDULO — elemento principal de la pantalla: halo, constelación de
+              equipos/documentos flotando con movimiento propio (cada uno con su línea al
+              centro, como una red), e insignia central estilo "vidrio esmerilado" (suave,
+              con el ícono a color, no un bloque de color sólido). */}
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
-              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(47,143,209,0.18) 0%, rgba(60,170,85,0.10) 55%, transparent 75%)' }} aria-hidden="true" />
-              {!esRRHH && DECOR_ICONS.map(({ Icon, style, size, color, delay }, i) => (
-                <div key={i} className="login-decor absolute rounded-2xl flex items-center justify-center"
-                  style={{ ...style, width: size, height: size, background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(4px)', boxShadow: '0 10px 22px -10px rgba(23,59,108,0.28)', animationDelay: delay }}>
-                  <Icon size={size * 0.5} style={{ color }} />
-                </div>
-              ))}
-              <div className="login-illus absolute inset-0 flex items-center justify-center z-10">
-                {esRRHH ? (
-                  <span className="flex items-center justify-center text-white" style={{ width: 220, height: 220, borderRadius: 56, background: 'linear-gradient(135deg, #C2410C 0%, #E8603C 100%)', boxShadow: '0 30px 60px -24px rgba(194,65,12,0.55)' }}>
-                    <Users size={110} strokeWidth={1.6} aria-hidden="true" />
-                  </span>
-                ) : (
-                  <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={300} height={300} style={{ objectFit: 'contain' }} />
-                )}
+              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: esRRHH ? 'radial-gradient(circle, rgba(249,255,255,0.4) 0%, rgba(154,52,18,0.08) 55%, transparent 75%)' : 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(23,59,108,0.08) 55%, transparent 75%)' }} aria-hidden="true" />
+
+              {/* líneas de la red — una por ícono, del centro a su posición en la órbita */}
+              <svg className="absolute inset-0 w-full h-full opacity-70" aria-hidden="true">
+                {DECOR_ICONS.map((_, i) => {
+                  const { x, y } = posOrbita(i, DECOR_ICONS.length);
+                  return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={esRRHH ? '#9A3412' : '#173B6C'} strokeWidth="1" />;
+                })}
+              </svg>
+
+              {DECOR_ICONS.map(({ Icon, size, color }, i) => {
+                const { x, y } = posOrbita(i, DECOR_ICONS.length);
+                return (
+                  <div key={i} className="absolute" style={{ left: `calc(50% + ${x}px)`, top: `calc(46% + ${y}px)`, marginLeft: -size / 2, marginTop: -size / 2, animationDelay: `${(i * 0.35).toFixed(2)}s` }}>
+                    {/* acabado "vidriado": degradado radial con brillo arriba-izquierda + sombra interna abajo, en vez de un relleno plano */}
+                    <div className="login-decor rounded-full flex items-center justify-center" style={{
+                      width: size, height: size,
+                      background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${color}33 38%, ${color}1F 100%)`,
+                      boxShadow: `0 10px 18px -8px ${color}55, inset 0 2px 3px rgba(255,255,255,0.8), inset 0 -4px 7px ${color}40`,
+                      border: `1px solid ${color}30`,
+                    }}>
+                      <Icon size={size * 0.5} style={{ color }} strokeWidth={1.6} />
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="login-illus absolute inset-0 flex items-center justify-center z-10" style={{ top: '-4%' }}>
+                <span className="relative flex items-center justify-center w-full h-full" style={{
+                  width: 206, height: 206, borderRadius: 46,
+                  background: esRRHH
+                    ? 'radial-gradient(circle at 32% 26%, #FFFDFB 0%, #FBEEE3 45%, #F3DCC8 100%)'
+                    : 'radial-gradient(circle at 32% 26%, #FDFEFF 0%, #EAF3F9 45%, #D9E9F2 100%)',
+                  boxShadow: `0 26px 50px -22px ${insigniaSombra}, inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -8px 16px rgba(0,0,0,0.06)`,
+                  border: '1.5px solid rgba(255,255,255,0.85)',
+                }}>
+                  <ModuloIcon size={90} color={insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
+                </span>
               </div>
+            </div>
+          </div>
+
+          {/* EMPRESAS DEL GRUPO — tarjeta blanca elevada (no una fila gris al fondo del
+              formulario): así los logos se ven a color y con protagonismo real, igual que el
+              resto de la identidad de esta pantalla. Solo de marca, ver LOGOS_GRUPO arriba. */}
+          <div className="relative rounded-2xl bg-white p-5" style={{ boxShadow: '0 20px 40px -24px rgba(15,23,42,0.35)', border: '1px solid rgba(226,232,240,0.8)' }}>
+            <p className="text-3xs uppercase tracking-wide text-slate-400 font-semibold text-center mb-3">Empresas del grupo</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+              {LOGOS_GRUPO.map(({ nombre, src }) => (
+                <img key={nombre} src={src} alt={nombre} title={nombre} style={{ height: 26, width: 'auto', objectFit: 'contain' }} />
+              ))}
             </div>
           </div>
         </div>
@@ -183,10 +239,6 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 ← Volver al inicio
               </button>
             )}
-            <div className="mb-3 flex items-center justify-center gap-3">
-              {!esRRHH && <img src={logoIngenieriaClinica} alt="Ingeniería Clínica" width={96} height={96} style={{ objectFit: 'contain' }} />}
-              <img src={logoMacromed} alt="Macromed Coop." width={96} height={96} style={{ objectFit: 'contain' }} />
-            </div>
             <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
 
@@ -252,7 +304,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               </>
             )}
 
-            <div className="flex items-center justify-center gap-3 text-3xs text-slate-400 mt-6">
+            <div className="flex items-center justify-center gap-3 text-3xs text-slate-400 mt-7">
               <span className="flex items-center gap-1"><Lock size={10} /> Conexión segura</span>
               <span className="text-slate-300">·</span>
               <span className="flex items-center gap-1"><ShieldCheck size={10} /> Datos protegidos</span>
