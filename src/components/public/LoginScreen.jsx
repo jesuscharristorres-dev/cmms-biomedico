@@ -1,7 +1,7 @@
 // src/components/public/LoginScreen.jsx
 import { useState } from 'react';
 import {
-  User, Eye, EyeOff, Lock, ArrowRight, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
+  User, Eye, EyeOff, Lock, ArrowRight, ArrowLeft, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
   Briefcase, Users, Award, Coins, TrendingUp, HeartHandshake, CalendarClock, ClipboardList,
   Syringe, Monitor, TestTube, Dna, Droplet, Thermometer, Activity, Cpu,
 } from 'lucide-react';
@@ -235,8 +235,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
         <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 sm:p-12">
           <div className="w-full max-w-sm mx-auto">
             {onBack && (
-              <button type="button" onClick={onBack} className="login-fast text-2xs font-semibold text-slate-400 hover:text-slate-600 mb-3 -mt-2">
-                ← Volver al inicio
+              <button type="button" onClick={onBack}
+                className="login-fast inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold mb-5 -mt-1 hover:-translate-x-0.5"
+                style={{ color: esRRHH ? '#C2410C' : '#173B6C', borderColor: esRRHH ? '#C2410C40' : '#173B6C40', background: esRRHH ? '#C2410C0D' : '#173B6C0D' }}>
+                <ArrowLeft size={14} /> Volver al inicio
               </button>
             )}
             <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
