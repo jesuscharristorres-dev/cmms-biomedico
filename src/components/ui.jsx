@@ -5,7 +5,7 @@
 // tal cual, sin ningún cambio de comportamiento.
 
 import { useState, useRef, useMemo } from 'react';
-import { CalendarClock, FileText, Plus, Trash2, Save, X, Pencil, Upload } from 'lucide-react';
+import { CalendarClock, FileText, Plus, Trash2, Save, X, Pencil, Upload, ExternalLink, Download } from 'lucide-react';
 import { formatFechaCorta } from '../utils/fechas.js';
 
 // Botón compartido — variantes primary/outline/danger/ghost. Reemplaza las
@@ -128,12 +128,67 @@ export function SelectInput({ value, onChange, options, t, disabled, dense, uppe
   );
 }
 
+// SharePoint/OneDrive (`*.sharepoint.com`, `onedrive.live.com`, `1drv.ms`) rechazan que su
+// propia página se incruste en un iframe de otro sitio (incidente 2026-11-12: "ha rechazado la
+// conexión" al previsualizar documentos de varias empresas) — es una restricción del lado de
+// Microsoft, no un bug de esta app, y no depende de la empresa ni del documento, solo del host
+// del enlace. Se probó redirigir esos enlaces al visor público de Office
+// (view.officeapps.live.com), pero no es confiable (depende de que el enlace sea de acceso
+// anónimo) — por decisión explícita, para esos hosts ya ni se intenta la vista previa: el botón
+// pasa directo a descargar/abrir el documento (ver esHostPrevisualizable más abajo).
+const HOSTS_SIN_VISTA_PREVIA = /(^|\.)(sharepoint\.com|onedrive\.live\.com|1drv\.ms)$/i;
+export function esHostPrevisualizable(url) {
+  try {
+    const { hostname, protocol } = new URL(url, window.location.href);
+    if (/^https?:$/.test(protocol) && HOSTS_SIN_VISTA_PREVIA.test(hostname)) return false;
+  } catch { /* url relativa, blob:, data: u otra inválida para new URL: se asume previsualizable */ }
+  return true;
+}
+
+// Vista previa embebida de un documento con URL (enlace externo — Drive ya sirve su propia
+// página de vista previa en esa misma URL, así que basta con incrustarla; o un blob:/data: URI
+// local). Solo se usa para hosts que esHostPrevisualizable() ya filtró como previsualizables —
+// ver los llamadores. Si aun así el sitio bloquea que lo incrusten, "Abrir en pestaña nueva"
+// queda siempre visible como salida, nunca escondido detrás de un estado de error que no
+// podemos saber con certeza si ocurrió (el iframe no avisa de ese error, por ser contenido de
+// otro origen).
+export function PreviewModal({ titulo, subtitulo, fuente, onClose, t, accent }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="animate-fade-in absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className={`animate-modal-in relative w-full max-w-2xl h-[85vh] flex flex-col rounded-xl border overflow-hidden ${t.panel} ${t.border}`}>
+        <div className="flex items-start justify-between gap-3 p-4 border-b shrink-0" style={{ borderColor: 'inherit' }}>
+          <div className="min-w-0">
+            <div className="text-sm font-bold truncate">{titulo}</div>
+            {subtitulo && <div className={`text-2xs ${t.muted}`}>{subtitulo}</div>}
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className={`w-9 h-9 flex items-center justify-center shrink-0 -mr-1 -mt-1 rounded-md ${t.muted} hover:opacity-70`}><X size={18} /></button>
+        </div>
+        <div className={`flex-1 min-h-0 ${t.panel3}`}>
+          <iframe src={fuente} title={titulo} className="w-full h-full border-0" />
+        </div>
+        <div className="flex items-center justify-end gap-2 p-4 border-t shrink-0" style={{ borderColor: 'inherit' }}>
+          <Button variant="outline" t={t} onClick={onClose}>Cerrar</Button>
+          <Button variant="primary" accent={accent || '#DC2626'} icon={ExternalLink} iconSize={13}
+            onClick={() => window.open(fuente, '_blank', 'noopener,noreferrer')}>
+            Abrir en pestaña nueva
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Componente único para presentar cualquier campo de documento (certificados, actas,
 // hojas de vida, manuales, adjuntos, etc.) en toda la app. Nunca se muestra la URL cruda:
 // solo un botón con ícono de PDF, o un estado "Sin documento" si está vacío. El enlace
 // real se conserva intacto en los datos — esto solo cambia la presentación visual.
-// Cualquier campo nuevo de documento debe reutilizar este mismo componente.
+// Cualquier campo nuevo de documento debe reutilizar este mismo componente. Al hacer clic se
+// abre la vista previa incrustada (PreviewModal) en vez de navegar a una pestaña nueva — salvo
+// que el host no la permita (ver esHostPrevisualizable), caso en el que el botón pasa directo
+// a descargar/abrir el documento, sin intentar una vista previa que sabemos que va a fallar.
 export function PdfLink({ url, label = 'Ver PDF', title, t, emptyLabel = 'Sin documento' }) {
+  const [abierto, setAbierto] = useState(false);
   if (!url) {
     return (
       <span title={emptyLabel}
@@ -142,18 +197,111 @@ export function PdfLink({ url, label = 'Ver PDF', title, t, emptyLabel = 'Sin do
       </span>
     );
   }
+  const previsualizable = esHostPrevisualizable(url);
   return (
-    <a href={url} target="_blank" rel="noreferrer" title={title || label}
-      className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold shrink-0 transition-colors hover:bg-[#DC2626]/10"
-      style={{ borderColor: '#DC2626', color: '#DC2626' }}>
-      <FileText size={13} /> {label}
-    </a>
+    <>
+      <button type="button"
+        onClick={() => previsualizable ? setAbierto(true) : window.open(url, '_blank', 'noopener,noreferrer')}
+        title={title || label}
+        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold shrink-0 transition-colors hover:bg-[#DC2626]/10"
+        style={{ borderColor: '#DC2626', color: '#DC2626' }}>
+        {previsualizable ? <FileText size={13} /> : <Download size={13} />} {previsualizable ? label : 'Descargar documento'}
+      </button>
+      {abierto && previsualizable && <PreviewModal titulo={title || label} fuente={url} t={t} onClose={() => setAbierto(false)} />}
+    </>
   );
 }
 
-// Carga + vista previa de una imagen de firma (PNG). El valor se guarda como Data URI,
-// así se imprime directamente en el reporte sin depender de almacenamiento externo.
+// Panel para firmar con el dedo/stylus/mouse directamente en pantalla — pensado para cuando
+// el reporte está abierto en una tablet en el momento de la entrega. Usa Pointer Events (no
+// Touch/Mouse por separado): un mismo manejador cubre dedo, stylus y mouse sin duplicar lógica.
+// El trazo se dibuja en un <canvas> escalado por devicePixelRatio para que no se vea pixelado
+// en pantallas de alta densidad, y se exporta como el mismo Data URI PNG que ya usa la carga
+// de archivo — el resto de la app (reporte impreso, guardado en el equipo) no sabe ni le
+// importa si la firma vino de un archivo o se dibujó aquí.
+function PanelFirmaDibujada({ onGuardar, onCancelar, t }) {
+  const canvasRef = useRef(null);
+  const dibujando = useRef(false);
+  const tieneTrazo = useRef(false);
+
+  // Ref-callback: configura el canvas apenas se monta (sin useEffect, para no sumar otro
+  // import). Corre una sola vez porque este panel se desmonta al cerrar/cancelar.
+  const setupCanvas = (canvas) => {
+    if (!canvas || canvasRef.current === canvas) return;
+    canvasRef.current = canvas;
+    const dpr = window.devicePixelRatio || 1;
+    const { width, height } = canvas.getBoundingClientRect();
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.lineWidth = 2.25;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1e293b';
+  };
+
+  const posicionDe = (e) => {
+    const r = canvasRef.current.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  const onPointerDown = (e) => {
+    e.target.setPointerCapture(e.pointerId);
+    dibujando.current = true;
+    tieneTrazo.current = true;
+    const { x, y } = posicionDe(e);
+    canvasRef.current.getContext('2d').beginPath();
+    canvasRef.current.getContext('2d').moveTo(x, y);
+  };
+  const onPointerMove = (e) => {
+    if (!dibujando.current) return;
+    const { x, y } = posicionDe(e);
+    const ctx = canvasRef.current.getContext('2d');
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+  const onPointerUp = () => { dibujando.current = false; };
+
+  const limpiar = () => {
+    const c = canvasRef.current;
+    const dpr = window.devicePixelRatio || 1;
+    c.getContext('2d').clearRect(0, 0, c.width / dpr, c.height / dpr);
+    tieneTrazo.current = false;
+  };
+
+  const guardar = () => {
+    if (!tieneTrazo.current) return;
+    onGuardar(canvasRef.current.toDataURL('image/png'));
+  };
+
+  return (
+    <div className="flex-1 min-w-0">
+      <canvas
+        ref={setupCanvas}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        className={`w-full h-28 rounded-md border bg-white touch-none ${t.border}`}
+      />
+      <div className="flex gap-2 mt-1.5">
+        <button type="button" onClick={limpiar} className={`text-3xs underline ${t.muted}`}>Limpiar</button>
+        <button type="button" onClick={guardar} className="text-3xs font-semibold text-emerald-500 underline">Usar esta firma</button>
+        <button type="button" onClick={onCancelar} className={`text-3xs underline ${t.muted}`}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
+// Carga + vista previa de una imagen de firma. El valor se guarda como Data URI PNG (ya sea
+// que haya venido de un archivo subido o de un trazo dibujado en pantalla), así se imprime
+// directamente en el reporte sin depender de almacenamiento externo. Dos formas de cargarla:
+//   - "Subir archivo": PNG ya firmado a mano en papel y escaneado/fotografiado.
+//   - "Firmar en pantalla": pensado para cuando el reporte está abierto en una tablet en el
+//     momento de la entrega — se firma ahí mismo con el dedo o un stylus.
 export function FirmaInput({ value, onChange, readOnly, alt, t }) {
+  const [modo, setModo] = useState(null); // null (sin elegir) | 'archivo' | 'dibujo'
   const handleFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -168,10 +316,20 @@ export function FirmaInput({ value, onChange, readOnly, alt, t }) {
           ? <img src={value} alt={alt} className="w-full h-full object-contain" />
           : <span className={`text-3xs px-1 text-center leading-tight ${t.muted}`}>Sin firma</span>}
       </div>
-      {!readOnly && (
+      {!readOnly && !value && modo === 'dibujo' && (
+        <PanelFirmaDibujada t={t} onCancelar={() => setModo(null)} onGuardar={(dataUri) => { onChange(dataUri); setModo(null); }} />
+      )}
+      {!readOnly && !value && modo !== 'dibujo' && (
         <div className="flex-1 min-w-0">
           <input type="file" accept="image/png" onChange={handleFile} className={`w-full text-3xs ${t.muted}`} />
-          {value && <button type="button" onClick={() => onChange('')} className="text-3xs text-red-400 mt-0.5">Quitar firma</button>}
+          <button type="button" onClick={() => setModo('dibujo')} className="text-3xs font-semibold underline underline-offset-2 mt-0.5">
+            Firmar en pantalla (tablet)
+          </button>
+        </div>
+      )}
+      {!readOnly && value && (
+        <div className="flex-1 min-w-0">
+          <button type="button" onClick={() => { onChange(''); setModo(null); }} className="text-3xs text-red-400">Quitar firma</button>
         </div>
       )}
     </div>
@@ -333,14 +491,16 @@ export function MiniRow({ label, value, t, color, noTranslate }) {
 // Limpieza y desinfección...) — "Sin documento"/"Documento disponible", y editar/cargar la
 // URL. Reutilizado por varias páginas de dominio distintas, por eso vive aquí y no en una
 // de ellas.
-export function DocumentoEstadoAcciones({ url, onChange, readOnly, t, accent }) {
+export function DocumentoEstadoAcciones({ url, onChange, readOnly, t, accent, titulo = 'Documento' }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(url || '');
+  const [previendo, setPreviendo] = useState(false);
   const tieneDocumento = Boolean((url || '').trim());
 
   const abrirEdicion = () => { setDraft(url || ''); setEditing(true); };
   const guardar = () => { onChange(draft.trim()); setEditing(false); };
   const cancelar = () => { setDraft(url || ''); setEditing(false); };
+  const previsualizable = esHostPrevisualizable(url);
 
   return (
     <>
@@ -359,10 +519,13 @@ export function DocumentoEstadoAcciones({ url, onChange, readOnly, t, accent }) 
         </div>
       ) : (
         <div className="flex gap-2 flex-wrap pt-1">
-          {tieneDocumento && (
+          {tieneDocumento && (previsualizable ? (
             <Button variant="outline" size="sm" t={t} icon={FileText} iconSize={12}
-              onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>Ver documento</Button>
-          )}
+              onClick={() => setPreviendo(true)}>Ver la vista previa del documento</Button>
+          ) : (
+            <Button variant="outline" size="sm" t={t} icon={Download} iconSize={12}
+              onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>Descargar documento</Button>
+          ))}
           {!readOnly && (
             <Button variant={tieneDocumento ? 'ghost' : 'primary'} size="sm" accent={accent} t={t}
               icon={tieneDocumento ? Pencil : Upload} iconSize={12} onClick={abrirEdicion}>
@@ -371,6 +534,7 @@ export function DocumentoEstadoAcciones({ url, onChange, readOnly, t, accent }) 
           )}
         </div>
       )}
+      {previendo && <PreviewModal titulo={titulo} fuente={url} t={t} accent={accent} onClose={() => setPreviendo(false)} />}
     </>
   );
 }
