@@ -203,6 +203,7 @@ function Lead({ children, center, style }) {
 export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [selectorOpen, setSelectorOpen] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [moduloSel, setModuloSel] = useState('bio');
   const [demoMod, setDemoMod] = useState('bio');
@@ -231,7 +232,9 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const mockTransform = `rotateY(${(-8 + tilt.x * 10).toFixed(2)}deg) rotateX(${(4 - tilt.y * 8).toFixed(2)}deg)`;
   const parallax = (k) => ({ transition: 'transform .6s cubic-bezier(.2,.7,.2,1)', transform: `translate3d(${(tilt.x * k).toFixed(1)}px, ${(tilt.y * k * 0.7).toFixed(1)}px, 0)` });
 
-  const irAIniciarSesion = () => { setMenuOpen(false); onIniciarSesion?.(); };
+  const irAIniciarSesion = () => { setMenuOpen(false); setSelectorOpen(false); onIniciarSesion?.(); };
+  // Antes de iniciar sesión se elige el módulo: solo los activos continúan al login.
+  const abrirSelector = () => { setMenuOpen(false); setSelectorOpen(true); };
 
   const sel = MODULOS.find((m) => m.id === moduloSel) || MODULOS[0];
   const demoMeta = MODULOS.find((m) => m.id === demoMod) || MODULOS[0];
@@ -266,8 +269,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             {NAV.map((n) => (
               <a key={n.href} href={n.href} className="pig-navl" style={{ color: '#334155', textDecoration: 'none', padding: '10px 14px', borderRadius: 10 }}>{n.label}</a>
             ))}
-            <button type="button" onClick={irAIniciarSesion} className="pig-btn pig-bp" style={{ marginLeft: 10, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '11px 20px', borderRadius: 12, fontWeight: 700, fontSize: 15 }}>
-              Iniciar sesión
+            <button type="button" onClick={abrirSelector} className="pig-btn pig-bp" style={{ marginLeft: 10, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '11px 20px', borderRadius: 12, fontWeight: 700, fontSize: 15 }}>
+              Ingresar
             </button>
           </nav>
           <button type="button" className="pig-burger" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
@@ -280,7 +283,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             {NAV.map((n, i) => (
               <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)} style={{ color: '#0B1220', textDecoration: 'none', padding: '14px 12px', fontSize: 17, borderBottom: i < NAV.length - 1 ? '1px solid #EEF2F7' : 'none' }}>{n.label}</a>
             ))}
-            <button type="button" onClick={irAIniciarSesion} style={{ marginTop: 8, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 15, borderRadius: 12, fontWeight: 700, fontSize: 16 }}>Iniciar sesión</button>
+            <button type="button" onClick={abrirSelector} style={{ marginTop: 8, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 15, borderRadius: 12, fontWeight: 700, fontSize: 16 }}>Ingresar</button>
           </nav>
         )}
       </header>
@@ -307,7 +310,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               Centraliza los procesos de biomédica, talento humano, seguridad y salud en el trabajo y calidad desde una plataforma diseñada para mejorar el control, la trazabilidad y la eficiencia.
             </p>
             <div className="pig-rise" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, animationDelay: '.55s' }}>
-              <button type="button" onClick={irAIniciarSesion} className="pig-btn pig-bp" style={btnPrimario}>
+              <button type="button" onClick={abrirSelector} className="pig-btn pig-bp" style={btnPrimario}>
                 Ingresar a la plataforma <ArrowRight size={18} aria-hidden="true" />
               </button>
               <button type="button" onClick={onReportarFalla} className="pig-btn" style={btnSecundario}>
@@ -620,7 +623,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             <h2 style={{ ...H, margin: 0, fontWeight: 800, fontSize: 'clamp(34px, 4.8vw, 60px)', lineHeight: 1.05, letterSpacing: '-0.035em' }}>Tu organización, más conectada y bajo control.</h2>
             <p style={{ margin: 0, fontSize: 19, fontWeight: 500, lineHeight: 1.6 }}>Accede a tus herramientas de gestión desde un solo lugar.</p>
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              <button type="button" onClick={irAIniciarSesion} className="pig-btn" style={{ ...btnPrimario, background: '#FFFFFF', color: '#1D4ED8', fontSize: 17, padding: '18px 34px', boxShadow: '0 20px 40px -16px rgba(11,18,32,.45)' }}>
+              <button type="button" onClick={abrirSelector} className="pig-btn" style={{ ...btnPrimario, background: '#FFFFFF', color: '#1D4ED8', fontSize: 17, padding: '18px 34px', boxShadow: '0 20px 40px -16px rgba(11,18,32,.45)' }}>
                 Iniciar sesión <ArrowRight size={18} aria-hidden="true" />
               </button>
               <button type="button" onClick={onReportarFalla} className="pig-btn" style={{ ...btnSecundario, background: 'rgba(255,255,255,.1)', color: '#FFFFFF', border: '1.5px solid rgba(255,255,255,.55)', boxShadow: 'none', padding: '17px 28px', fontSize: 17 }}>
@@ -632,6 +635,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
         </div>
       </section>
 
+      {selectorOpen && <SelectorModulos onClose={() => setSelectorOpen(false)} onElegir={irAIniciarSesion} />}
+
       <footer style={{ background: '#FFFFFF', borderTop: '1px solid #E2E8F0', color: '#64748B' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '28px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 14 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -640,7 +645,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
             <button type="button" onClick={onReportarFalla} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Reportar una falla</button>
-            <button type="button" onClick={irAIniciarSesion} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Iniciar sesión</button>
+            <button type="button" onClick={abrirSelector} style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: '#475569' }}>Iniciar sesión</button>
             <span style={{ color: '#94A3B8' }}>Versión 2.0</span>
           </span>
         </div>
@@ -650,6 +655,63 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
 }
 
 /* ------------------------------ subcomponentes ------------------------------ */
+
+// Selector de módulo previo al inicio de sesión. Solo los módulos activos
+// continúan a LoginScreen; los que están en desarrollo se muestran deshabilitados.
+function SelectorModulos({ onClose, onElegir }) {
+  const primerBoton = useRef(null);
+  useEffect(() => {
+    const previo = document.activeElement;
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    primerBoton.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflowPrevio;
+      previo?.focus?.();
+    };
+  }, [onClose]);
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(11,18,32,.45)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, animation: 'pig-pop .25s ease both' }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="pig-selector-titulo" onClick={(e) => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 640, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 40px 100px -30px rgba(11,18,32,.6)', padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <h2 id="pig-selector-titulo" style={{ ...H, margin: 0, fontWeight: 800, fontSize: 26, letterSpacing: '-0.02em' }}>¿A qué módulo quieres ingresar?</h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#475569' }}>Elige el área y después inicia sesión con tu usuario.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" style={{ width: 40, height: 40, flex: 'none', borderRadius: 12, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#0B1220', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
+          {MODULOS.map((m, i) => (
+            <button key={m.id} type="button" ref={m.live ? primerBoton : undefined} disabled={!m.live}
+              onClick={m.live ? onElegir : undefined} className={m.live ? 'pig-lift' : undefined}
+              aria-label={m.live ? `${m.name}: iniciar sesión` : `${m.name}: en desarrollo, aún no disponible`}
+              style={{ all: 'unset', boxSizing: 'border-box', cursor: m.live ? 'pointer' : 'not-allowed', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: 18, animation: `pig-pop .35s ease ${(0.05 + i * 0.06).toFixed(2)}s both`,
+                ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #22D3EE', boxShadow: '0 16px 36px -22px rgba(8,145,178,.7)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <span style={{ width: 42, height: 42, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(m.live ? { color: '#FFFFFF', background: m.c2 } : { color: '#94A3B8', background: '#EEF2F7' }) }}><m.Icon size={21} aria-hidden="true" /></span>
+                <EstadoBadge live={m.live} />
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <span style={{ ...H, fontWeight: 700, fontSize: 17, color: m.live ? '#0B1220' : '#64748B' }}>{m.name}</span>
+                <span style={{ fontSize: 13, color: '#64748B' }}>{m.area}</span>
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: m.live ? '#2563EB' : '#94A3B8' }}>
+                {m.live ? <>Iniciar sesión <ArrowRight size={16} aria-hidden="true" /></> : 'Próximamente'}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function TarjetaFlotante({ delay, dur, icono, fondo, color, titulo, sub }) {
   return (
