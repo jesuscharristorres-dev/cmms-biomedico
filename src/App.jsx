@@ -864,7 +864,7 @@ function AmbientBackground({ theme, dark }) {
 /* NAVEGACIÓN LATERAL — compartida entre el sidebar de escritorio    */
 /* (columna fija) y el drawer móvil (superpuesto con backdrop)       */
 /* ---------------------------------------------------------------- */
-function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, setDark, onLogout, readOnly, onCloseMobile, onCambiarModulo }) {
+function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, setDark, onLogout, readOnly, onCloseMobile }) {
   const user = useContext(AuthUserContext);
   const isSuper = user?.role === 'SUPER_ADMIN';
   const items = MENU.filter(m => !(readOnly && m.guestHidden) && !(m.superOnly && !isSuper));
@@ -910,14 +910,6 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
             </React.Fragment>
           );
         })}
-        {onCambiarModulo && (
-          <>
-            <div className={`px-4 pt-4 pb-1 text-3xs uppercase tracking-widest font-semibold ${t.muted}`}>Otros módulos</div>
-            <button onClick={onCambiarModulo} className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${t.muted} hover:bg-slate-500/10`}>
-              <Users size={15} /> Ir a Gestión Humana
-            </button>
-          </>
-        )}
       </div>
       <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
         {user && (
@@ -948,7 +940,7 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
 /* APP PRINCIPAL                                                     */
 /* ---------------------------------------------------------------- */
 
-function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly, onCambiarModulo }) {
+function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
   const [equipos, setEquipos] = useState([]);
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState('dashboard');
@@ -1581,7 +1573,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly, onCambiar
       <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`}
         style={!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : undefined}>
         <SidebarNav menu={menu} onNavigate={setMenu} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCambiarModulo={onCambiarModulo} />
+          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} />
       </div>
 
       {/* SIDEBAR — móvil: drawer superpuesto, invisible por completo en lg+ */}
@@ -1591,7 +1583,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly, onCambiar
           ...(!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : {}),
         }}>
         <SidebarNav menu={menu} onNavigate={(k) => { setMenu(k); setMobileNavOpen(false); }} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} onCambiarModulo={onCambiarModulo} />
+          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} />
       </div>
 
       {/* MAIN */}
@@ -1830,8 +1822,6 @@ function AppInner() {
   const permitidos = modulosDeUsuario(user);
   const deseado = moduloActivo || moduloElegido;
   const modulo = permitidos.includes(deseado) ? deseado : permitidos[0];
-  const otroModulo = modulo === 'rrhh' ? 'biomedica' : 'rrhh';
-  const cambiarModulo = permitidos.includes(otroModulo) ? () => { setModuloActivo(otroModulo); guardarModulo(otroModulo); } : undefined;
   return (
     <AuthUserContext.Provider value={user}>
       <ReadOnlyContext.Provider value={readOnly}>
@@ -1841,11 +1831,11 @@ function AppInner() {
         {modulo === 'rrhh' ? (
           <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Cargando Gestión Humana…</div>}>
             <RRHHApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
-              onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} onCambiarModulo={cambiarModulo} />
+              onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} />
           </Suspense>
         ) : (
           <MainApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
-            onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} onCambiarModulo={cambiarModulo} />
+            onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} />
         )}
         {sessionWarning && (
           <SessionWarningModal segundos={warningSegundos} onContinuar={() => setSessionWarning(false)} onCerrarAhora={() => cerrarSesion()} />

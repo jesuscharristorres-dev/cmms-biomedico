@@ -6,7 +6,7 @@
 
 import { useContext, useState } from 'react';
 import {
-  Users, LayoutDashboard, GraduationCap, BriefcaseBusiness, HeartPulse, Sun, Moon, X, Menu,
+  Users, LayoutDashboard, GraduationCap, BriefcaseBusiness, Sun, Moon, X, Menu,
   UserCog, AlertTriangle, Lock,
 } from 'lucide-react';
 import GestionHumana from './GestionHumana';
@@ -46,7 +46,7 @@ function Fondo({ dark }) {
   );
 }
 
-function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCambiarModulo, onCloseMobile }) {
+function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCloseMobile }) {
   const user = useContext(AuthUserContext);
   return (
     <>
@@ -81,14 +81,6 @@ function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCambiarMod
             </button>
           );
         })}
-        {onCambiarModulo && (
-          <>
-            <div className={`px-4 pt-5 pb-1 text-3xs uppercase tracking-widest font-semibold ${t.muted}`}>Otros módulos</div>
-            <button onClick={onCambiarModulo} className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${t.muted} hover:bg-slate-500/10`}>
-              <HeartPulse size={15} className="shrink-0" /> Ir a Biomédica
-            </button>
-          </>
-        )}
       </nav>
       <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
         {user && (
@@ -117,8 +109,7 @@ function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCambiarMod
 
 // `onSwitchEmpresa`: cambia la empresa ACTIVA de la sesión (usuario con varias empresas);
 // App.jsx vuelve a montar este componente con la empresa nueva.
-// `onCambiarModulo`: solo si el usuario también tiene acceso a Biomédica.
-export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly, onCambiarModulo }) {
+export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
   const [dark, setDark] = useState(false);
   const t = uiTheme(dark);
   const isSuper = user.role === 'SUPER_ADMIN';
@@ -141,7 +132,7 @@ export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, read
 
   const menu = (extra) => (
     <MenuRRHH t={t} dark={dark} setDark={setDark} seccion={nav.seccion} onSeccion={irASeccion}
-      onLogout={onLogout} onCambiarModulo={onCambiarModulo} {...extra} />
+      onLogout={onLogout} {...extra} />
   );
 
   return (
