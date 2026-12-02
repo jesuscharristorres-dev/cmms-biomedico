@@ -1,8 +1,9 @@
 // src/components/public/LoginScreen.jsx
 import { useState } from 'react';
 import {
-  User, Eye, EyeOff, Lock, ArrowRight, Wrench, ShieldCheck, AlertTriangle, Users, Stethoscope,
-  Briefcase, FileText, HeartHandshake, ClipboardList, UserCheck, Syringe, Monitor, TestTube, Dna, Droplet, Thermometer,
+  User, Eye, EyeOff, Lock, ArrowRight, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
+  Briefcase, Users, Award, Coins, TrendingUp, HeartHandshake, CalendarClock, ClipboardList,
+  Syringe, Monitor, TestTube, Dna, Droplet, Thermometer, Activity, Cpu,
 } from 'lucide-react';
 
 // Empresas del grupo mostradas en el login — solo de marca, independiente de la lista de
@@ -100,34 +101,38 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
 
   // Constelación decorativa alrededor de la insignia del módulo — puramente visual (sin
   // texto, sin datos), con sus íconos conectados al centro por líneas finas (ver el <svg>
-  // más abajo). Biomédica evoca equipos biomédicos reales (jeringa, monitor, tubo de ensayo,
-  // ADN, gota, termómetro); Gestión Humana evoca expedientes/contratos/bienestar del
-  // colaborador. Posiciones en hexágono (ver posHex), no una grilla de tarjetas.
+  // más abajo). Biomédica evoca equipos biomédicos reales + señales vitales; Gestión Humana
+  // evoca contratación/reconocimiento/nómina/desempeño/bienestar/horarios/expediente.
+  // Posiciones en órbita (ver posOrbita), no una grilla de tarjetas.
   const DECOR_ICONS = esRRHH ? [
-    { Icon: Briefcase, size: 58, color: '#C2410C' },
-    { Icon: FileText, size: 58, color: '#EA580C' },
-    { Icon: HeartHandshake, size: 58, color: '#F59E0B' },
-    { Icon: ClipboardList, size: 58, color: '#FB923C' },
-    { Icon: ShieldCheck, size: 58, color: '#9A3412' },
-    { Icon: UserCheck, size: 58, color: '#DC2626' },
+    { Icon: Briefcase, size: 56, color: '#C2410C' },
+    { Icon: Users, size: 56, color: '#EA580C' },
+    { Icon: Award, size: 56, color: '#F59E0B' },
+    { Icon: Coins, size: 56, color: '#FB923C' },
+    { Icon: TrendingUp, size: 56, color: '#9A3412' },
+    { Icon: HeartHandshake, size: 56, color: '#DC2626' },
+    { Icon: CalendarClock, size: 56, color: '#D97706' },
+    { Icon: ClipboardList, size: 56, color: '#B45309' },
   ] : [
-    { Icon: Syringe, size: 58, color: '#2F8FD1' },
-    { Icon: Monitor, size: 58, color: '#3CAA55' },
-    { Icon: TestTube, size: 58, color: '#F2994A' },
-    { Icon: Dna, size: 58, color: '#4FC3E7' },
-    { Icon: Droplet, size: 58, color: '#173B6C' },
-    { Icon: Thermometer, size: 58, color: '#1E6FA8' },
+    { Icon: Syringe, size: 56, color: '#2F8FD1' },
+    { Icon: Monitor, size: 56, color: '#3CAA55' },
+    { Icon: TestTube, size: 56, color: '#F2994A' },
+    { Icon: Dna, size: 56, color: '#4FC3E7' },
+    { Icon: Droplet, size: 56, color: '#173B6C' },
+    { Icon: Thermometer, size: 56, color: '#1E6FA8' },
+    { Icon: Activity, size: 56, color: '#0E7490' },
+    { Icon: Cpu, size: 56, color: '#1D4ED8' },
   ];
-  // Posición de cada ícono en un hexágono alrededor del centro — ángulo de a 60°, empezando
-  // arriba. `radio` en px, independiente del tamaño del ícono (todos a la misma distancia).
-  const HEX_RADIO = 155;
-  function posHex(i, total) {
+  // Posición de cada ícono en órbita alrededor del centro — ángulos repartidos en partes
+  // iguales, empezando arriba. `radio` en px, igual para todos.
+  const RADIO_ORBITA = 158;
+  function posOrbita(i, total) {
     const ang = (-90 + (360 / total) * i) * (Math.PI / 180);
-    return { x: Math.cos(ang) * HEX_RADIO, y: Math.sin(ang) * HEX_RADIO };
+    return { x: Math.cos(ang) * RADIO_ORBITA, y: Math.sin(ang) * RADIO_ORBITA };
   }
-  const ModuloIcon = esRRHH ? Users : Stethoscope;
-  const insigniaSombra = esRRHH ? 'rgba(194,65,12,0.45)' : 'rgba(23,59,108,0.35)';
-  const insigniaColorIcono = esRRHH ? '#C2410C' : '#173B6C';
+  const ModuloIcon = esRRHH ? Handshake : Stethoscope;
+  const insigniaSombra = esRRHH ? 'rgba(154,52,18,0.45)' : 'rgba(23,59,108,0.35)';
+  const insigniaColorIcono = esRRHH ? '#9A3412' : '#173B6C';
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 lg:p-8 relative overflow-hidden"
@@ -150,7 +155,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
             usuario: menos "panel blanco con formas pastel" y más una superficie propia donde
             la red de íconos y la tarjeta de empresas destacan por contraste real. */}
         <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between items-center text-center gap-6 p-10"
-          style={{ background: esRRHH ? 'linear-gradient(160deg, #F3E6DC 0%, #E7D2C4 55%, #EADFD9 100%)' : 'linear-gradient(160deg, #DCE9F1 0%, #C9DBE6 55%, #D7E6E1 100%)' }}>
+          style={{ background: esRRHH ? 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)' : 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)' }}>
 
           {/* motas dispersas — textura sutil, no son datos ni decoración con significado */}
           {[[8,10],[92,16],[14,88],[88,80],[48,6],[6,52],[94,46],[30,94]].map(([lx, ly], i) => (
@@ -171,22 +176,28 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               con el ícono a color, no un bloque de color sólido). */}
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
-              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(47,143,209,0.18) 0%, rgba(60,170,85,0.10) 55%, transparent 75%)' }} aria-hidden="true" />
+              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: esRRHH ? 'radial-gradient(circle, rgba(249,255,255,0.4) 0%, rgba(154,52,18,0.08) 55%, transparent 75%)' : 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(23,59,108,0.08) 55%, transparent 75%)' }} aria-hidden="true" />
 
-              {/* líneas de la red — una por ícono, del centro a su posición en el hexágono */}
-              <svg className="absolute inset-0 w-full h-full opacity-60" aria-hidden="true">
+              {/* líneas de la red — una por ícono, del centro a su posición en la órbita */}
+              <svg className="absolute inset-0 w-full h-full opacity-70" aria-hidden="true">
                 {DECOR_ICONS.map((_, i) => {
-                  const { x, y } = posHex(i, DECOR_ICONS.length);
-                  return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={esRRHH ? '#C2410C' : '#173B6C'} strokeWidth="1" />;
+                  const { x, y } = posOrbita(i, DECOR_ICONS.length);
+                  return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={esRRHH ? '#9A3412' : '#173B6C'} strokeWidth="1" />;
                 })}
               </svg>
 
               {DECOR_ICONS.map(({ Icon, size, color }, i) => {
-                const { x, y } = posHex(i, DECOR_ICONS.length);
+                const { x, y } = posOrbita(i, DECOR_ICONS.length);
                 return (
                   <div key={i} className="absolute" style={{ left: `calc(50% + ${x}px)`, top: `calc(46% + ${y}px)`, marginLeft: -size / 2, marginTop: -size / 2, animationDelay: `${(i * 0.35).toFixed(2)}s` }}>
-                    <div className="login-decor rounded-full flex items-center justify-center" style={{ width: size, height: size, background: `${color}22`, boxShadow: '0 8px 16px -8px rgba(23,59,108,0.22)' }}>
-                      <Icon size={size * 0.52} style={{ color }} strokeWidth={1.8} />
+                    {/* acabado "vidriado": degradado radial con brillo arriba-izquierda + sombra interna abajo, en vez de un relleno plano */}
+                    <div className="login-decor rounded-full flex items-center justify-center" style={{
+                      width: size, height: size,
+                      background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${color}33 38%, ${color}1F 100%)`,
+                      boxShadow: `0 10px 18px -8px ${color}55, inset 0 2px 3px rgba(255,255,255,0.8), inset 0 -4px 7px ${color}40`,
+                      border: `1px solid ${color}30`,
+                    }}>
+                      <Icon size={size * 0.5} style={{ color }} strokeWidth={1.6} />
                     </div>
                   </div>
                 );
@@ -194,11 +205,14 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
 
               <div className="login-illus absolute inset-0 flex items-center justify-center z-10" style={{ top: '-4%' }}>
                 <span className="relative flex items-center justify-center w-full h-full" style={{
-                  width: 200, height: 200, borderRadius: 44,
-                  background: esRRHH ? 'linear-gradient(160deg, #FCF4EF 0%, #F7E6DB 100%)' : 'linear-gradient(160deg, #F2F9FC 0%, #E7F1F7 100%)',
-                  boxShadow: `0 24px 46px -22px ${insigniaSombra}`,
+                  width: 206, height: 206, borderRadius: 46,
+                  background: esRRHH
+                    ? 'radial-gradient(circle at 32% 26%, #FFFDFB 0%, #FBEEE3 45%, #F3DCC8 100%)'
+                    : 'radial-gradient(circle at 32% 26%, #FDFEFF 0%, #EAF3F9 45%, #D9E9F2 100%)',
+                  boxShadow: `0 26px 50px -22px ${insigniaSombra}, inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -8px 16px rgba(0,0,0,0.06)`,
+                  border: '1.5px solid rgba(255,255,255,0.85)',
                 }}>
-                  <ModuloIcon size={92} color={insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
+                  <ModuloIcon size={90} color={insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
                 </span>
               </div>
             </div>
