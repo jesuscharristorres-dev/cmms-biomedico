@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useContext, Suspense, lazy } from 'react';
 import {
   Sun, Moon, X, Menu,
   LayoutDashboard, Building2, ListTree,
@@ -45,6 +45,20 @@ import ConfigPage from './components/admin/ConfigPage.jsx';
 // y en las pantallas públicas (LandingPage/LoginScreen/ReporteFallaForm, que lo importan
 // cada una por su cuenta).
 import logoIngenieriaClinica from './assets/logo-ingenieria-clinica.png';
+// Gestión Humana se descarga solo cuando se entra al módulo.
+const RRHHApp = lazy(() => import('./rrhh/RRHHApp.jsx'));
+
+// Módulos a los que el usuario tiene acceso (lo decide el servidor: lib/usuarios.js → modulosDe).
+const modulosDeUsuario = (u) => (Array.isArray(u?.modulos) && u.modulos.length ? u.modulos : ['biomedica']);
+// Último módulo usado en este navegador, para volver a él al recargar la página. Es solo una
+// preferencia visual: el acceso real lo decide el servidor.
+const MODULO_KEY = 'cmms-modulo';
+function leerModuloGuardado() {
+  try { return localStorage.getItem(MODULO_KEY) === 'rrhh' ? 'rrhh' : 'biomedica'; } catch { return 'biomedica'; }
+}
+function guardarModulo(m) {
+  try { localStorage.setItem(MODULO_KEY, m); } catch { /* sin almacenamiento: solo no se recuerda */ }
+}
 
 /* ---------------------------------------------------------------- */
 /* ERROR BOUNDARY                                                     */
@@ -850,7 +864,7 @@ function AmbientBackground({ theme, dark }) {
 /* NAVEGACIÓN LATERAL — compartida entre el sidebar de escritorio    */
 /* (columna fija) y el drawer móvil (superpuesto con backdrop)       */
 /* ---------------------------------------------------------------- */
-function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, setDark, onLogout, readOnly, onCloseMobile }) {
+function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, setDark, onLogout, readOnly, onCloseMobile, onCambiarModulo }) {
   const user = useContext(AuthUserContext);
   const isSuper = user?.role === 'SUPER_ADMIN';
   const items = MENU.filter(m => !(readOnly && m.guestHidden) && !(m.superOnly && !isSuper));
@@ -896,6 +910,14 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
             </React.Fragment>
           );
         })}
+        {onCambiarModulo && (
+          <>
+            <div className={`px-4 pt-4 pb-1 text-3xs uppercase tracking-widest font-semibold ${t.muted}`}>Otros módulos</div>
+            <button onClick={onCambiarModulo} className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${t.muted} hover:bg-slate-500/10`}>
+              <Users size={15} /> Ir a Gestión Humana
+            </button>
+          </>
+        )}
       </div>
       <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
         {user && (
@@ -926,7 +948,7 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
 /* APP PRINCIPAL                                                     */
 /* ---------------------------------------------------------------- */
 
-function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
+function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly, onCambiarModulo }) {
   const [equipos, setEquipos] = useState([]);
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState('dashboard');
@@ -1559,7 +1581,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
       <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`}
         style={!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : undefined}>
         <SidebarNav menu={menu} onNavigate={setMenu} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} />
+          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCambiarModulo={onCambiarModulo} />
       </div>
 
       {/* SIDEBAR — móvil: drawer superpuesto, invisible por completo en lg+ */}
@@ -1569,7 +1591,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
           ...(!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : {}),
         }}>
         <SidebarNav menu={menu} onNavigate={(k) => { setMenu(k); setMobileNavOpen(false); }} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} />
+          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} onCambiarModulo={onCambiarModulo} />
       </div>
 
       {/* MAIN */}
@@ -1685,6 +1707,11 @@ function AppInner() {
   const [publicView, setPublicView] = useState(null); // null | 'reporte'
   // Puerta de entrada pública: se muestra la landing antes del formulario de login.
   const [showLogin, setShowLogin] = useState(false);
+  // Módulo elegido en la landing antes de iniciar sesión, y el que el usuario cambió desde
+  // el menú lateral. El que se muestra siempre es uno al que tiene acceso (ver más abajo).
+  const [moduloElegido, setModuloElegido] = useState(leerModuloGuardado);
+  const [moduloActivo, setModuloActivo] = useState(null);
+  const elegirModulo = (m) => { setModuloElegido(m); setModuloActivo(null); guardarModulo(m); };
   // Aviso de cierre por inactividad y mensaje que se muestra luego en LoginScreen.
   const [sessionWarning, setSessionWarning] = useState(false);
   const [warningSegundos, setWarningSegundos] = useState(IDLE_WARNING_MS / 1000);
@@ -1741,6 +1768,7 @@ function AppInner() {
     }
     setCompanies(DEFAULT_COMPANIES.map(c => ({ id: c.key, nombre: c.key, color: c.color, sedes: c.sedes, logo: c.logo })));
     setSession({ authenticated: false });
+    setModuloActivo(null);
     setSessionNotice(motivo);
   };
 
@@ -1782,10 +1810,14 @@ function AppInner() {
 
   if (!authed) {
     if (!showLogin && !sessionNotice) {
-      return <LandingPage onIniciarSesion={() => setShowLogin(true)} onReportarFalla={() => setPublicView('reporte')} />;
+      return (
+        <LandingPage onReportarFalla={() => setPublicView('reporte')}
+          onIniciarSesion={(id) => { elegirModulo(id === 'gh' ? 'rrhh' : 'biomedica'); setShowLogin(true); }} />
+      );
     }
     return (
       <LoginScreen
+        modulo={moduloElegido}
         notice={sessionNotice}
         onLogin={() => { setSessionNotice(''); checkSession(); }}
         onReportarFalla={() => setPublicView('reporte')}
@@ -1795,14 +1827,26 @@ function AppInner() {
   }
 
   const readOnly = user.role === 'LECTURA';
+  const permitidos = modulosDeUsuario(user);
+  const deseado = moduloActivo || moduloElegido;
+  const modulo = permitidos.includes(deseado) ? deseado : permitidos[0];
+  const otroModulo = modulo === 'rrhh' ? 'biomedica' : 'rrhh';
+  const cambiarModulo = permitidos.includes(otroModulo) ? () => { setModuloActivo(otroModulo); guardarModulo(otroModulo); } : undefined;
   return (
     <AuthUserContext.Provider value={user}>
       <ReadOnlyContext.Provider value={readOnly}>
         {/* key: si cambia el usuario, o la empresa activa de su sesión (ver
             cambiarEmpresaActiva), MainApp se monta de cero — sin estado de otra sesión ni de
             otra empresa a medio cargar. */}
-        <MainApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
-          onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} />
+        {modulo === 'rrhh' ? (
+          <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Cargando Gestión Humana…</div>}>
+            <RRHHApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
+              onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} onCambiarModulo={cambiarModulo} />
+          </Suspense>
+        ) : (
+          <MainApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
+            onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} onCambiarModulo={cambiarModulo} />
+        )}
         {sessionWarning && (
           <SessionWarningModal segundos={warningSegundos} onContinuar={() => setSessionWarning(false)} onCerrarAhora={() => cerrarSesion()} />
         )}

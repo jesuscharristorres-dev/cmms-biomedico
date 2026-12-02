@@ -11,6 +11,10 @@ import { AdminMensaje, FieldError, AdminModal } from './AdminPrimitives.jsx';
 /* ---------- Usuarios ---------- */
 
 const ROLES_USUARIO = ['EMPRESA', 'LECTURA', 'SUPER_ADMIN'];
+// Áreas a las que se puede dar acceso (lib/usuarios.js → MODULOS). Gestión Humana guarda datos
+// personales y de salud: solo entra quien tenga la casilla marcada.
+const MODULOS_USUARIO = [{ key: 'biomedica', label: 'Biomédica' }, { key: 'rrhh', label: 'Gestión Humana' }];
+const modulosDeUi = (u) => (Array.isArray(u?.modulos) ? u.modulos : ['biomedica']);
 
 function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   const editando = !!usuario;
@@ -22,12 +26,16 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   const [form, setForm] = useState(() => ({
     nombre: usuario?.nombre || '', email: usuario?.email || '', password: '',
     role: usuario?.role || 'EMPRESA', empresa_ids: asignadasActuales, estado: usuario?.estado || 'activo',
+    modulos: usuario ? modulosDeUi(usuario) : ['biomedica'],
   }));
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const patch = (k, v) => { setForm(f => ({ ...f, [k]: v })); setErrores(e => ({ ...e, [k]: undefined })); };
   const requiereEmpresa = form.role !== 'SUPER_ADMIN';
+  const toggleModulo = (key) => {
+    patch('modulos', form.modulos.includes(key) ? form.modulos.filter(x => x !== key) : [...form.modulos, key]);
+  };
   const toggleEmpresa = (id) => {
     patch('empresa_ids', form.empresa_ids.includes(id) ? form.empresa_ids.filter(x => x !== id) : [...form.empresa_ids, id]);
   };
@@ -39,6 +47,7 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
     if (!editando && form.password.length < 8) locales.password = 'Mínimo 8 caracteres.';
     if (editando && form.password && form.password.length < 8) locales.password = 'Mínimo 8 caracteres.';
     if (requiereEmpresa && form.empresa_ids.length === 0) locales.empresa_id = 'Selecciona al menos una empresa.';
+    if (requiereEmpresa && form.modulos.length === 0) locales.modulos = 'Selecciona al menos un módulo.';
     if (Object.keys(locales).length) { setErrores(locales); return; }
     setGuardando(true);
     setError('');
@@ -97,6 +106,21 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
           <div className={`rounded-md border px-2.5 py-1.5 text-xs opacity-60 ${t.input}`}>Todas (acceso global)</div>
         )}
         <FieldError error={errores.empresa_id} />
+      </Field>
+      <Field label={requiereEmpresa ? 'Módulos *' : 'Módulos'} dense>
+        {requiereEmpresa ? (
+          <div className={`rounded-md border p-2 grid sm:grid-cols-2 gap-1.5 ${t.input}`}>
+            {MODULOS_USUARIO.map(m => (
+              <label key={m.key} className="flex items-center gap-2 text-xs cursor-pointer select-none py-0.5">
+                <input type="checkbox" checked={form.modulos.includes(m.key)} onChange={() => toggleModulo(m.key)} />
+                {m.label}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <div className={`rounded-md border px-2.5 py-1.5 text-xs opacity-60 ${t.input}`}>Todos los módulos</div>
+        )}
+        <FieldError error={errores.modulos} />
       </Field>
       <p className={`text-3xs mt-3 ${t.muted}`}>
         {form.role === 'SUPER_ADMIN'
@@ -188,6 +212,7 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
                 <th className="px-3 py-2">Nombre</th>
                 <th className="px-3 py-2">Email</th>
                 <th className="px-3 py-2">Empresa</th>
+                <th className="px-3 py-2">Módulos</th>
                 <th className="px-3 py-2">Rol</th>
                 <th className="px-3 py-2">Estado</th>
                 <th className="px-3 py-2">Creado</th>
@@ -196,7 +221,7 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
             </thead>
             <tbody>
               {lista.length === 0 && (
-                <tr><td colSpan={7} className={`px-3 py-6 text-center ${t.muted}`}>No hay usuarios que coincidan.</td></tr>
+                <tr><td colSpan={8} className={`px-3 py-6 text-center ${t.muted}`}>No hay usuarios que coincidan.</td></tr>
               )}
               {lista.map(u => {
                 const esYo = u.id === currentUserId;
@@ -208,6 +233,11 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
                       {empresaIdsDeUi(u).length === 0
                         ? <span className={t.muted}>Todas</span>
                         : empresaIdsDeUi(u).map(id => nombreEmpresa(id)).join(', ')}
+                    </td>
+                    <td className="px-3 py-2">
+                      {u.role === 'SUPER_ADMIN'
+                        ? <span className={t.muted}>Todos</span>
+                        : MODULOS_USUARIO.filter(m => modulosDeUi(u).includes(m.key)).map(m => m.label).join(', ')}
                     </td>
                     <td className="px-3 py-2"><Badge color={u.role === 'SUPER_ADMIN' ? '#7C3AED' : u.role === 'LECTURA' ? '#64748B' : '#0EA5E9'}>{u.role}</Badge></td>
                     <td className="px-3 py-2"><Badge color={ESTADO_HEX[u.estado] || '#94A3B8'}>{u.estado}</Badge></td>

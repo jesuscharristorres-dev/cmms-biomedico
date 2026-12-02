@@ -76,9 +76,9 @@ const MODULOS = [
   },
   {
     id: 'gh', short: 'Gestión Humana', tiny: 'RRHH', name: 'Gestión Humana', area: 'RRHH', Icon: Users,
-    live: false, c: '#60A5FA', c2: '#2563EB', pos: { left: '83%', top: '20%' }, l: [130, 18],
-    desc: 'Colaboradores, documentación, capacitaciones y seguimiento del talento humano.',
-    features: ['Colaboradores', 'Contratos y documentos', 'Capacitaciones', 'Vencimientos', 'Inducciones', 'Evaluaciones'],
+    live: true, c: '#FDBA9C', c2: '#E8603C', pos: { left: '83%', top: '20%' }, l: [130, 18],
+    desc: 'Colaboradores, expediente digital, contratos y funciones del cargo.',
+    features: ['Colaboradores por empresa', 'Expediente digital y documentos', 'Contratos con renovación automática', 'Vacunación y dotación', 'Alertas de vencimiento', 'Funciones del cargo'],
   },
   {
     id: 'sst', short: 'SST', tiny: 'SST', name: 'Seguridad y Salud en el Trabajo', area: 'SST', Icon: HardHat,
@@ -120,9 +120,20 @@ const TABS_BIO = [
     ['Inventario general', 'Octubre 2026', 'PDF / Excel', 'Disponible'], ['Mantenimientos del mes', 'Octubre 2026', 'PDF', 'Disponible'], ['Reporte de fallas', 'Octubre 2026', 'Excel', 'En preparación'], ['Hojas de vida', 'Vigentes', 'PDF', 'Disponible']] },
 ];
 
+// Tablas ilustrativas del módulo Gestión Humana — datos ficticios, marcados como demo.
+const TABS_GH = [
+  { id: 'col', name: 'Colaboradores', Icon: Users, hint: 'Colaboradores por empresa, con su expediente digital', cols: ['Colaborador', 'Cargo', 'Área', 'Documentación'], rows: [
+    ['Colaborador demo 1', 'Coordinador', 'Administración', 'Vigente'], ['Colaborador demo 2', 'Analista', 'Calidad', 'Pendiente'], ['Colaborador demo 3', 'Auxiliar', 'Biomédica', 'Por vencer'], ['Colaborador demo 4', 'Director', 'Operaciones', 'Vigente']] },
+  { id: 'ctr', name: 'Contratos', Icon: FileText, hint: 'Renovación automática cada 3 meses, con alarma previa', cols: ['Colaborador', 'Tipo', 'Fin del periodo', 'Estado'], rows: [
+    ['Colaborador demo 1', 'Indefinido', '15/01/2027', 'Vigente'], ['Colaborador demo 2', 'Término fijo', '20/12/2026', 'Por vencer'], ['Colaborador demo 3', 'Obra o labor', '02/02/2027', 'Vigente']] },
+  { id: 'docs', name: 'Documentos', Icon: Folder, hint: 'Cédula, afiliaciones, certificados y exámenes por enlace', cols: ['Documento', 'Colaborador', 'Formato', 'Estado'], rows: [
+    ['Afiliación a EPS', 'Colaborador demo 1', 'PDF', 'Cargado'], ['Examen médico periódico', 'Colaborador demo 3', 'PDF', 'Por vencer'], ['Certificado de antecedentes', 'Colaborador demo 2', 'PDF', 'Pendiente'], ['Acta de grado', 'Colaborador demo 4', 'PDF', 'Cargado']] },
+  { id: 'fun', name: 'Funciones del cargo', Icon: Layers, hint: 'Un documento de funciones por cargo', cols: ['Cargo', 'Empresa', 'Formato', 'Estado'], rows: [
+    ['Director', 'Empresa demo', 'PDF', 'Disponible'], ['Coordinador', 'Empresa demo', 'PDF', 'Disponible'], ['Analista', 'Empresa demo', 'PDF', 'Disponible'], ['Auxiliar', 'Empresa demo', 'PDF', 'Pendiente']] },
+];
+
 // Secciones planeadas de los módulos en desarrollo — sin datos.
 const TABS_PLANEADAS = {
-  gh: [['Colaboradores', Users], ['Contratos', FileText], ['Capacitaciones', Layers], ['Documentos', Folder], ['Vencimientos', Clock], ['Evaluaciones', ChartColumn]],
   sst: [['Inspecciones', Eye], ['Incidentes', Bell], ['Matriz de riesgos', ShieldCheck], ['Planes de acción', Activity], ['Capacitaciones', Layers], ['Indicadores', ChartColumn]],
   cal: [['Documentos', FileText], ['Procesos', Layers], ['Auditorías', Eye], ['Hallazgos', Bell], ['Acciones de mejora', TrendingUp], ['Indicadores', ChartColumn]],
 };
@@ -232,7 +243,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const mockTransform = `rotateY(${(-8 + tilt.x * 10).toFixed(2)}deg) rotateX(${(4 - tilt.y * 8).toFixed(2)}deg)`;
   const parallax = (k) => ({ transition: 'transform .6s cubic-bezier(.2,.7,.2,1)', transform: `translate3d(${(tilt.x * k).toFixed(1)}px, ${(tilt.y * k * 0.7).toFixed(1)}px, 0)` });
 
-  const irAIniciarSesion = () => { setMenuOpen(false); setSelectorOpen(false); onIniciarSesion?.(); };
+  // `id`: el módulo elegido ('bio' | 'gh'); AppInner lo usa para mostrar el login y entrar a ese módulo.
+  const irAIniciarSesion = (id) => { setMenuOpen(false); setSelectorOpen(false); onIniciarSesion?.(id); };
   // Antes de iniciar sesión se elige el módulo: solo los activos continúan al login.
   const abrirSelector = () => { setMenuOpen(false); setSelectorOpen(true); };
 
@@ -240,6 +252,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const demoMeta = MODULOS.find((m) => m.id === demoMod) || MODULOS[0];
   const tabs = demoMod === 'bio'
     ? TABS_BIO
+    : demoMod === 'gh'
+    ? TABS_GH
     : TABS_PLANEADAS[demoMod].map(([name, Icon], k) => ({ id: `${demoMod}${k}`, name, Icon, hint: 'Sección planeada para este módulo', planned: true }));
   const tabActiva = tabs.find((t) => t.id === tab) || tabs[0];
 
@@ -395,7 +409,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               <TarjetaFlotante delay="2s" dur="5s" icono={<Check size={17} strokeWidth={2.5} />} fondo="#DCFCE7" color="#15803D" titulo="Permisos actualizados" sub="Núcleo común" />
             </div>
             <div className="hidden sm:block" style={{ position: 'absolute', left: -26, bottom: -18, ...parallax(26) }}>
-              <TarjetaFlotante delay="2.3s" dur="6s" icono={<Clock size={17} />} fondo="#FEF3C7" color="#B45309" titulo="Nuevas áreas en camino" sub="Gestión Humana, SST y Calidad" />
+              <TarjetaFlotante delay="2.3s" dur="6s" icono={<Clock size={17} />} fondo="#FEF3C7" color="#B45309" titulo="Nuevas áreas en camino" sub="SST y Calidad" />
             </div>
           </div>
         </div>
@@ -452,7 +466,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
                 </ul>
               </div>
               {sel.live ? (
-                <button type="button" onClick={irAIniciarSesion} className="pig-btn pig-bp" style={{ ...btnPrimario, justifyContent: 'center', padding: '15px 20px' }}>Ingresar al módulo</button>
+                <button type="button" onClick={() => irAIniciarSesion(sel.id)} className="pig-btn pig-bp" style={{ ...btnPrimario, justifyContent: 'center', padding: '15px 20px' }}>Ingresar al módulo</button>
               ) : (
                 <a href="#hoja-de-ruta" className="pig-btn" style={{ ...btnSecundario, justifyContent: 'center', textDecoration: 'none', fontWeight: 700 }}>Ver hoja de ruta</a>
               )}
@@ -466,14 +480,14 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
         <div style={{ ...contenedor, display: 'flex', flexDirection: 'column', gap: 40 }}>
           <div className="pig-rv" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: '20px 64px', alignItems: 'end' }}>
             <SectionTitle>Así se trabaja dentro de cada módulo.</SectionTitle>
-            <Lead>Cada área organiza su información en secciones, tablas y estados. Biomédica ya funciona así; las demás áreas seguirán la misma estructura.</Lead>
+            <Lead>Cada área organiza su información en secciones, tablas y estados. Biomédica y Gestión Humana ya funcionan así; las demás áreas seguirán la misma estructura.</Lead>
           </div>
           <div className="pig-rv" role="group" aria-label="Elegir módulo" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             {MODULOS.map((m) => {
               const on = m.id === demoMod;
               return (
                 <button key={m.id} type="button" aria-pressed={on} className="pig-btn"
-                  onClick={() => { setDemoMod(m.id); setTab(m.id === 'bio' ? 'inv' : `${m.id}0`); }}
+                  onClick={() => { setDemoMod(m.id); setTab(m.id === 'bio' ? 'inv' : m.id === 'gh' ? 'col' : `${m.id}0`); }}
                   style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderRadius: 14, fontSize: 15, fontWeight: 700, ...(on ? { background: '#FFFFFF', color: '#0B1220', border: '1.5px solid #2563EB', boxShadow: '0 0 0 4px rgba(37,99,235,.12)' } : { background: 'rgba(255,255,255,.7)', color: '#334155', border: '1.5px solid #E2E8F0' }) }}>
                   <m.Icon size={18} aria-hidden="true" />{m.short}
                   <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, ...(m.live ? { background: '#DCFCE7', color: '#15803D' } : { background: '#FEF3C7', color: '#B45309' }) }}>{m.live ? 'Activo' : 'En desarrollo'}</span>
@@ -588,8 +602,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               <div className="pig-fill" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '46%', borderRadius: 8, background: 'linear-gradient(90deg, #22C55E 0%, #22C55E 66%, #F59E0B 100%)' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
-              <Etapa etiqueta="Etapa 1 · En operación" titulo="Biomédica" texto="Inventario, hojas de vida, mantenimientos, calibraciones, tecnovigilancia y reportes, funcionando hoy." tipo="ok" />
-              <Etapa etiqueta="Etapa 2 · En desarrollo" titulo="Nuevas áreas" texto="Gestión Humana, SST y Calidad se están construyendo sobre el mismo núcleo. Aún no están disponibles." tipo="dev" />
+              <Etapa etiqueta="Etapa 1 · En operación" titulo="Biomédica y Gestión Humana" texto="Equipos biomédicos (inventario, mantenimientos, calibraciones, tecnovigilancia) y expedientes digitales de los colaboradores, funcionando hoy." tipo="ok" />
+              <Etapa etiqueta="Etapa 2 · En desarrollo" titulo="Nuevas áreas" texto="SST y Calidad se están construyendo sobre el mismo núcleo. Aún no están disponibles." tipo="dev" />
               <Etapa etiqueta="Etapa 3 · Visión" titulo="Plataforma corporativa" texto="Todas las áreas integradas, con información centralizada para la toma de decisiones." tipo="vision" />
             </div>
           </div>
@@ -690,7 +704,7 @@ function SelectorModulos({ onClose, onElegir }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
           {MODULOS.map((m, i) => (
             <button key={m.id} type="button" ref={m.live ? primerBoton : undefined} disabled={!m.live}
-              onClick={m.live ? onElegir : undefined} className={m.live ? 'pig-lift' : undefined}
+              onClick={m.live ? () => onElegir(m.id) : undefined} className={m.live ? 'pig-lift' : undefined}
               aria-label={m.live ? `${m.name}: iniciar sesión` : `${m.name}: en desarrollo, aún no disponible`}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: m.live ? 'pointer' : 'not-allowed', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: 18, animation: `pig-pop .35s ease ${(0.05 + i * 0.06).toFixed(2)}s both`,
                 ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #22D3EE', boxShadow: '0 16px 36px -22px rgba(8,145,178,.7)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>

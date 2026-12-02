@@ -34,7 +34,7 @@ function idParam(req) {
 
 async function empresas(req, res) {
   if (req.method === 'GET') {
-    const ctx = await requireAuth(req);
+    const ctx = await requireAuth(req, { modulo: null }); // común a todos los módulos
     if (!ctx.isSuperAdmin) {
       const lista = await listEmpresas();
       return res.status(200).json({ empresas: lista.filter(e => ctx.empresaIds.includes(e.id)) });
