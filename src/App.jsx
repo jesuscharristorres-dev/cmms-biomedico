@@ -11,8 +11,6 @@ import {
 // (el default export ahora devuelve TODAS las hojas del libro, envueltas en `{ sheet, data }`,
 // no las filas directamente) — hay que usar `readSheet` para seguir recibiendo el arreglo de
 // filas plano que el resto de esta función espera.
-import { readSheet } from 'read-excel-file/browser';
-import writeXlsxFile from 'write-excel-file/browser';
 import { uid } from './utils/id.js';
 import { uiTheme } from './utils/theme.js';
 import { apiFetch } from './services/apiFetch.js';
@@ -23,24 +21,29 @@ import { ROLE_LABELS } from './data/roles.js';
 // igual, solo cambió dónde vive el código.
 import { Button } from './components/ui.jsx';
 import AuthUserContext from './context/AuthUserContext.js';
-import EmpresasPage from './components/empresas/EmpresasPage.jsx';
-import AlertasPage from './components/dashboard/AlertasPage.jsx';
-import Dashboard from './components/dashboard/DashboardPage.jsx';
-import PlanesProgramasPage from './components/planes-programas/PlanesProgramasPage.jsx';
-import EquipoDrawer from './components/equipos/EquipoDrawer.jsx';
-import ObsModal from './components/equipos/ObsModal.jsx';
-import ReportesFallaPage from './components/reportes-falla/ReportesFallaPage.jsx';
-import PersonalPage from './components/personal/PersonalPage.jsx';
-import LimpiezaDesinfeccionPage from './components/limpieza/LimpiezaDesinfeccionPage.jsx';
-import InventarioPage from './components/inventario/InventarioPage.jsx';
-import CapacitacionesPage from './components/capacitaciones/CapacitacionesPage.jsx';
-import TecnovigilanciaPage from './components/tecnovigilancia/TecnovigilanciaPage.jsx';
+// Pantallas públicas: las ve cualquier visitante antes de iniciar sesión, así que se cargan
+// de inmediato (sin lazy) para que la landing no espere un chunk adicional.
 import LandingPage from './components/public/LandingPage.jsx';
 import LoginScreen from './components/public/LoginScreen.jsx';
 import ReporteFallaForm from './components/public/ReporteFallaForm.jsx';
-import AdminEmpresasPage from './components/admin/AdminEmpresasPage.jsx';
-import AdminUsuariosPage from './components/admin/AdminUsuariosPage.jsx';
-import ConfigPage from './components/admin/ConfigPage.jsx';
+// Páginas internas: solo las ve un usuario ya autenticado y cada una vive detrás de su propio
+// `menu === '...'`, así que se descargan bajo demanda (lazy) en vez de ir todas en el bundle
+// inicial — esto es lo que hacía lenta la primera carga de la landing/login.
+const EmpresasPage = lazy(() => import('./components/empresas/EmpresasPage.jsx'));
+const AlertasPage = lazy(() => import('./components/dashboard/AlertasPage.jsx'));
+const Dashboard = lazy(() => import('./components/dashboard/DashboardPage.jsx'));
+const PlanesProgramasPage = lazy(() => import('./components/planes-programas/PlanesProgramasPage.jsx'));
+const EquipoDrawer = lazy(() => import('./components/equipos/EquipoDrawer.jsx'));
+const ObsModal = lazy(() => import('./components/equipos/ObsModal.jsx'));
+const ReportesFallaPage = lazy(() => import('./components/reportes-falla/ReportesFallaPage.jsx'));
+const PersonalPage = lazy(() => import('./components/personal/PersonalPage.jsx'));
+const LimpiezaDesinfeccionPage = lazy(() => import('./components/limpieza/LimpiezaDesinfeccionPage.jsx'));
+const InventarioPage = lazy(() => import('./components/inventario/InventarioPage.jsx'));
+const CapacitacionesPage = lazy(() => import('./components/capacitaciones/CapacitacionesPage.jsx'));
+const TecnovigilanciaPage = lazy(() => import('./components/tecnovigilancia/TecnovigilanciaPage.jsx'));
+const AdminEmpresasPage = lazy(() => import('./components/admin/AdminEmpresasPage.jsx'));
+const AdminUsuariosPage = lazy(() => import('./components/admin/AdminUsuariosPage.jsx'));
+const ConfigPage = lazy(() => import('./components/admin/ConfigPage.jsx'));
 // Logo institucional real (ring + wordmark ya integrados en el PNG) — usado en el sidebar
 // y en las pantallas públicas (LandingPage/LoginScreen/ReporteFallaForm, que lo importan
 // cada una por su cuenta).
@@ -1358,6 +1361,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     // antes) la llamada no lanza ningún error, pero tampoco genera ni descarga nada — por
     // eso el botón "parecía" no hacer nada.
     try {
+      const { default: writeXlsxFile } = await import('write-excel-file/browser');
       await writeXlsxFile(data, { sheet: 'Inventario' }).toFile('inventario-biomedico.xlsx');
     } catch (err) {
       console.error('No se pudo generar el Excel del inventario', err);
@@ -1390,6 +1394,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
   try {
     // `readSheet` solo lee valores ya calculados de la hoja (texto/número/fecha) — nunca
     // fórmulas ni contenido activo del archivo, así que el Excel se trata siempre como datos.
+    const { readSheet } = await import('read-excel-file/browser');
     const rows = await readSheet(file);
 
     if (!rows || rows.length < 2) {
@@ -1623,6 +1628,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
         </div>
         )}
 
+        <Suspense fallback={<div className={`text-sm ${t.muted}`}>Cargando…</div>}>
         {menu === 'dashboard' && <Dashboard equipos={equipos} reportesFalla={reportesFalla} activeCompany={activeCompany} accent={accent} theme={theme} t={t} readOnly={readOnly} onGoAlerts={readOnly ? undefined : () => setMenu('alertas')} onGoFallas={readOnly ? undefined : () => setMenu('fallas')} onGoInventario={() => setMenu('inventario')} />}
         {menu === 'alertas' && !readOnly && <AlertasPage equipos={equipos} activeCompany={activeCompany} onChangeEmpresa={changeCompany} t={t} onOpen={setDrawerId} />}
         {menu === 'empresas' && isSuper && <EmpresasPage equipos={equipos} t={t} onSelect={(k) => { changeCompany(k); setMenu('inventario'); }} />}
@@ -1661,11 +1667,14 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
         {menu === 'configuracion' && isSuper && <ConfigPage t={t} onLogout={onLogout} />}
         {menu === 'admin_empresas' && isSuper && <AdminEmpresasPage t={t} accent={accent} onDataChanged={() => setDataVersion(v => v + 1)} />}
         {menu === 'admin_usuarios' && isSuper && <AdminUsuariosPage t={t} accent={accent} currentUserId={user.id} />}
+        </Suspense>
         </div>
       </div>
 
+      <Suspense fallback={null}>
       {drawerEquipo && <EquipoDrawer equipo={drawerEquipo} onClose={() => setDrawerId(null)} onUpdate={updateEquipo} t={t} readOnly={readOnly} />}
       {obsEquipo && <ObsModal equipo={obsEquipo} onClose={() => setObsModalId(null)} onSave={(v) => updateEquipo({ ...obsEquipo, observaciones: v })} t={t} accent={accent} readOnly={readOnly} />}
+      </Suspense>
       </div>
     </div>
   );
