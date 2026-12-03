@@ -1039,7 +1039,17 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadPlanesProgramas().then(setPlanesProgramas); }, []);
+  // Cada una de estas colecciones solo la usa su propia página (ver `menu === '...'` más abajo),
+  // así que en vez de pedirlas todas de una vez al entrar a la app (12 llamadas simultáneas al
+  // servidor justo después del login, la causa real de la demora reportada), cada una se pide
+  // la primera vez que el usuario entra a esa sección. `cargasPendientes` evita volver a pedirla
+  // en cada cambio de pestaña una vez que ya se cargó.
+  const cargasPendientes = useRef(new Set(['planes', 'capacitaciones', 'tecnovigilancia', 'limpieza']));
+  useEffect(() => {
+    if (menu !== 'planes' || !cargasPendientes.current.has('planes')) return;
+    cargasPendientes.current.delete('planes');
+    loadPlanesProgramas().then(setPlanesProgramas);
+  }, [menu]);
   const updatePlanPrograma = (empresaKey, campo, valor) => {
     const previous = planesProgramas;
     setPlanesProgramas(prev => ({ ...prev, [empresaKey]: { ...(prev[empresaKey] || {}), [campo]: valor } }));
@@ -1049,7 +1059,11 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadCapacitaciones().then(setCapacitaciones); }, []);
+  useEffect(() => {
+    if (menu !== 'capacitaciones' || !cargasPendientes.current.has('capacitaciones')) return;
+    cargasPendientes.current.delete('capacitaciones');
+    loadCapacitaciones().then(setCapacitaciones);
+  }, [menu]);
   // A diferencia de updateEquipo/updatePlanPrograma, esto no es una edición optimista de un
   // campo puntual: es un refresh completo que solo tiene sentido esperar a que el servidor
   // termine (puede tardar unos segundos, consulta ~20 hojas de Google en vivo), así que el
@@ -1076,7 +1090,13 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     }
   };
 
-  useEffect(() => { loadTecnoTransversal().then(setTecnoTransversal); }, []);
+  useEffect(() => {
+    if (menu !== 'tecnovigilancia' || !cargasPendientes.current.has('tecnovigilancia')) return;
+    cargasPendientes.current.delete('tecnovigilancia');
+    loadTecnoTransversal().then(setTecnoTransversal);
+    loadTecnoReportes().then(setTecnoReportes);
+    loadTecnoComites().then(setTecnoComites);
+  }, [menu]);
   // Cada documento guarda una URL distinta por empresa (ver api/tecno-transversal.js) —
   // mismo principio de merge puntual que updateTecnoReporte: solo se toca la hoja
   // [docKey][empresaKey], nunca se sobrescriben las URLs de las demás empresas.
@@ -1097,7 +1117,6 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadTecnoReportes().then(setTecnoReportes); }, []);
   const updateTecnoReporte = (empresaKey, sede, anio, trimestre, valor) => {
     const previous = tecnoReportes;
     setTecnoReportes(prev => {
@@ -1112,7 +1131,6 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadTecnoComites().then(setTecnoComites); }, []);
   // A diferencia de updateTecnoReporte (optimista, revierte en silencio si falla), un comité
   // se guarda desde un formulario con botón «Guardar» explícito: aquí se espera la respuesta
   // y se deja que el error se propague — el modal lo captura y lo muestra (ver TecnoComiteModal).
@@ -1127,7 +1145,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     return data;
   };
 
-  useEffect(() => { loadPersonal().then(setPersonal); }, [dataVersion]);
+  useEffect(() => { if (menu === 'personal') loadPersonal().then(setPersonal); }, [menu, dataVersion]);
   const addPersonal = (record) => {
     setPersonal(prev => [...prev, record]);
     crearPersonal(record).catch(err => {
@@ -1144,7 +1162,14 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadLimpiezaDesinfeccion().then(setLimpiezaDesinfeccion); }, []);
+  useEffect(() => {
+    if (menu !== 'limpieza' || !cargasPendientes.current.has('limpieza')) return;
+    cargasPendientes.current.delete('limpieza');
+    loadLimpiezaDesinfeccion().then(setLimpiezaDesinfeccion);
+    loadLimpiezaPlantillas().then(setLimpiezaPlantillas);
+    loadChecklistDotacion().then(setChecklistDotacion);
+    loadFormatoTemperaturaHumedad().then(setFormatoTempHumedad);
+  }, [menu]);
   const updateLimpiezaDesinfeccion = (empresaKey, sede, anio, mes, url) => {
     const previous = limpiezaDesinfeccion;
     setLimpiezaDesinfeccion(prev => {
@@ -1161,7 +1186,6 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadLimpiezaPlantillas().then(setLimpiezaPlantillas); }, []);
   // Igual patrón que updateTecnoTransversal: edición optimista, con reversión silenciosa si
   // el servidor la rechaza (validación de URL o permisos).
   const updateLimpiezaPlantilla = (empresaKey, url) => {
@@ -1173,7 +1197,6 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadChecklistDotacion().then(setChecklistDotacion); }, []);
   const updateChecklistDotacion = (empresaKey, url) => {
     const previous = checklistDotacion;
     setChecklistDotacion(prev => ({ ...prev, [empresaKey]: url }));
@@ -1183,7 +1206,6 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
     });
   };
 
-  useEffect(() => { loadFormatoTemperaturaHumedad().then(setFormatoTempHumedad); }, []);
   const updateFormatoTempHumedad = (empresaKey, url) => {
     const previous = formatoTempHumedad;
     setFormatoTempHumedad(prev => ({ ...prev, [empresaKey]: url }));
