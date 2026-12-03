@@ -163,9 +163,9 @@ function generarReportePDF(equipo, tipoKey, rep) {
     <body>
       <div class="headwrap">
         <div class="headleft">
-          ${co.logo ? `<img class="logo" src="${co.logo}" alt="${equipo.empresa}" />` : ''}
+          ${co.logo ? `<img class="logo" src="${co.logo}" alt="${esc(equipo.empresa)}" />` : ''}
           <div class="brandblock">
-            <div class="brand">${equipo.empresa}</div>
+            <div class="brand">${esc(equipo.empresa)}</div>
             <h1>Reporte ${tipoLabel}</h1>
             <div class="sub">GESTIÓN DE EQUIPOS BIOMÉDICOS</div>
           </div>
