@@ -11,8 +11,8 @@ import {
 /* ---------------------------------------------------------------- */
 // Presenta la "Plataforma Integral de Gestión" completa (Biomédica, Gestión
 // Humana, SST y Calidad sobre un núcleo común), no solo el módulo Biomédica.
-// Tema claro: azul noche #0B1220 para texto, azul #2563EB, cian #22D3EE y
-// verde #22C55E solo para "Activo". Los módulos en desarrollo nunca se
+// Tema claro: azul noche #0B1220 para texto, azul #2563EB y azul institucional
+// #2F8FD1 como acento, verde #22C55E solo para "Activo". Los módulos en desarrollo nunca se
 // presentan como disponibles, y toda la data de los paneles es ilustrativa y
 // está marcada como "Datos de demostración".
 //
@@ -44,7 +44,7 @@ const LANDING_STYLES = `
   .pig-fill { transform-origin: left center; animation: pig-fillx 1.4s cubic-bezier(.2,.7,.2,1) both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
   .pig-btn { transition: transform .2s ease, box-shadow .25s ease, background-color .2s ease; }
   .pig-btn:hover { transform: translateY(-2px); }
-  .pig-bp:hover { box-shadow: 0 12px 30px -8px rgba(37,99,235,.55), 0 0 0 4px rgba(34,211,238,.2); }
+  .pig-bp:hover { box-shadow: 0 12px 30px -8px rgba(37,99,235,.55), 0 0 0 4px rgba(47,143,209,.18); }
   .pig-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .3s ease; }
   .pig-lift:hover { transform: translateY(-6px); box-shadow: 0 30px 60px -30px rgba(37,99,235,.35); }
   .pig-navl { transition: color .2s ease, background-color .2s ease; }
@@ -70,7 +70,7 @@ const H = { fontFamily: 'var(--fh)' };
 const MODULOS = [
   {
     id: 'bio', short: 'Biomédica', tiny: 'Biomédica', name: 'Biomédica', area: 'Ingeniería clínica', Icon: HeartPulse,
-    live: true, c: '#22D3EE', c2: '#0891B2', pos: { left: '17%', top: '20%' }, l: [30, 18],
+    live: true, c: '#2F8FD1', c2: '#0891B2', pos: { left: '17%', top: '20%' }, l: [30, 18],
     desc: 'Gestión integral de equipos biomédicos.',
     features: ['Inventario de equipos', 'Hojas de vida', 'Mantenimientos preventivos y correctivos', 'Calibraciones', 'Tecnovigilancia', 'Reportes y seguimiento de fallas'],
   },
@@ -97,7 +97,7 @@ const MODULOS = [
 const NUCLEO = ['Usuarios', 'Empresas', 'Sedes', 'Roles', 'Permisos', 'Seguridad'];
 
 const ACTIVIDAD_DEMO = [
-  { t: 'Nuevo usuario con rol de coordinador', s: 'Núcleo', c: '#22D3EE' },
+  { t: 'Nuevo usuario con rol de coordinador', s: 'Núcleo', c: '#2F8FD1' },
   { t: 'Calibración registrada: desfibrilador', s: 'Biomédica', c: '#22C55E' },
   { t: 'Sede 2 agregada a la empresa', s: 'Núcleo', c: '#2563EB' },
 ];
@@ -255,8 +255,8 @@ function Logo({ size = 40 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ flex: 'none' }}>
       <rect x="4" y="4" width="18" height="18" rx="6" fill="#2563EB" />
-      <rect x="26" y="4" width="18" height="18" rx="6" fill="#22D3EE" />
-      <rect x="4" y="26" width="18" height="18" rx="6" fill="#22D3EE" opacity=".55" />
+      <rect x="26" y="4" width="18" height="18" rx="6" fill="#2F8FD1" />
+      <rect x="4" y="26" width="18" height="18" rx="6" fill="#2F8FD1" opacity=".55" />
       <rect x="26" y="26" width="18" height="18" rx="6" fill="#2563EB" opacity=".35" />
       <circle cx="24" cy="24" r="6.5" fill="#FFFFFF" />
       <circle cx="24" cy="24" r="3.5" fill="#0B1220" />
@@ -380,9 +380,9 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
       </header>
 
       {/* ===== HERO ===== */}
-      <section id="inicio" onMouseMove={onHeroMove} style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', background: 'radial-gradient(900px 520px at 80% 15%, rgba(37,99,235,.12), transparent 65%), radial-gradient(700px 420px at 5% 90%, rgba(34,211,238,.14), transparent 60%), linear-gradient(180deg, #F5F9FF, #FFFFFF)' }}>
+      <section id="inicio" onMouseMove={onHeroMove} style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', background: 'radial-gradient(900px 520px at 80% 15%, rgba(37,99,235,.12), transparent 65%), radial-gradient(700px 420px at 5% 90%, rgba(47,143,209,.1), transparent 60%), linear-gradient(180deg, #F5F9FF, #FFFFFF)' }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, backgroundImage: 'linear-gradient(rgba(37,99,235,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.07) 1px, transparent 1px)', backgroundSize: '56px 56px', WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 80%)', maskImage: 'radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 80%)' }} />
-        <div aria-hidden="true" style={{ position: 'absolute', width: 420, height: 420, right: '8%', top: '10%', borderRadius: '50%', background: '#22D3EE', opacity: 0.16, filter: 'blur(100px)', animation: 'pig-drift 16s ease-in-out infinite', zIndex: -1 }} />
+        <div aria-hidden="true" style={{ position: 'absolute', width: 420, height: 420, right: '8%', top: '10%', borderRadius: '50%', background: '#2F8FD1', opacity: 0.13, filter: 'blur(100px)', animation: 'pig-drift 16s ease-in-out infinite', zIndex: -1 }} />
 
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '150px 24px 110px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))', gap: 64, alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
@@ -424,7 +424,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
                 <div style={{ display: 'flex' }}>
                   <div style={{ width: 56, flex: 'none', borderRight: '1px solid #EEF2F7', background: '#F8FAFC', padding: '14px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                     {MODULOS.map(({ id, Icon, live, short }) => (
-                      <span key={id} title={short} style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(live ? { color: '#0891B2', background: '#ECFEFF', boxShadow: 'inset 2px 0 0 #22D3EE' } : { color: '#94A3B8' }) }}>
+                      <span key={id} title={short} style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(live ? { color: '#0891B2', background: '#ECFEFF', boxShadow: 'inset 2px 0 0 #2F8FD1' } : { color: '#94A3B8' }) }}>
                         <Icon size={18} aria-hidden="true" />
                       </span>
                     ))}
@@ -468,12 +468,12 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
                     </div>
                     <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 6px 2px' }}>
                       <svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', left: 18, right: 18, top: 18, width: 'calc(100% - 36px)', height: 10 }}>
-                        <line x1="0" y1="5" x2="100" y2="5" stroke="#22D3EE" strokeWidth="2" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" style={{ animation: 'pig-flow 1s linear infinite' }} />
+                        <line x1="0" y1="5" x2="100" y2="5" stroke="#2F8FD1" strokeWidth="2" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" style={{ animation: 'pig-flow 1s linear infinite' }} />
                         <line x1="100" y1="5" x2="300" y2="5" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" style={{ animation: 'pig-flow 2.6s linear infinite' }} />
                       </svg>
                       {MODULOS.map(({ id, live, tiny }) => (
                         <span key={id} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, fontSize: 10, color: '#64748B' }}>
-                          <span style={{ width: 14, height: 14, borderRadius: '50%', ...(live ? { background: '#22D3EE', boxShadow: '0 0 0 4px rgba(34,211,238,.25)' } : { background: '#FFFFFF', border: '2px solid #CBD5E1' }) }} />
+                          <span style={{ width: 14, height: 14, borderRadius: '50%', ...(live ? { background: '#2F8FD1', boxShadow: '0 0 0 3px rgba(47,143,209,.18)' } : { background: '#FFFFFF', border: '2px solid #CBD5E1' }) }} />
                           {tiny}
                         </span>
                       ))}
@@ -612,12 +612,12 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           </div>
           <div style={{ position: 'relative' }}>
             <div aria-hidden="true" className="pig-pasos-linea" style={{ position: 'absolute', left: 32, right: 'calc(33% - 32px)', top: 31, height: 3, borderRadius: 3, background: '#E2E8F0' }}>
-              <div className="pig-fill" style={{ height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #2563EB, #22D3EE)' }} />
+              <div className="pig-fill" style={{ height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #2563EB, #2F8FD1)' }} />
             </div>
             <ol style={{ position: 'relative', margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 32 }}>
               {PASOS.map(({ n, t, d, Icon }) => (
                 <li key={n} className="pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                  <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #2563EB, #22D3EE)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 32px -12px rgba(37,99,235,.55), 0 0 0 8px #FFFFFF' }}><Icon size={28} aria-hidden="true" /></span>
+                  <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #2563EB, #2F8FD1)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 32px -12px rgba(37,99,235,.55), 0 0 0 8px #FFFFFF' }}><Icon size={28} aria-hidden="true" /></span>
                   <span style={{ fontSize: 14, fontWeight: 700, color: '#2563EB' }}>Paso {n}</span>
                   <span style={{ ...H, fontWeight: 800, fontSize: 28, letterSpacing: '-0.02em' }}>{t}</span>
                   <span style={{ fontSize: 17, lineHeight: 1.6, color: '#475569', maxWidth: '22em' }}>{d}</span>
@@ -645,7 +645,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
       </section>
 
       {/* ===== NÚCLEO COMÚN ===== */}
-      <section id="nucleo" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(700px 500px at 50% 55%, rgba(34,211,238,.14), transparent 65%), linear-gradient(180deg, #F5F9FF, #EEF5FF)' }}>
+      <section id="nucleo" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(700px 500px at 50% 55%, rgba(47,143,209,.1), transparent 65%), linear-gradient(180deg, #F5F9FF, #EEF5FF)' }}>
         <div style={{ ...contenedor, display: 'flex', flexDirection: 'column', gap: 48 }}>
           <div className="pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 760, margin: '0 auto', alignItems: 'center' }}>
             <SectionTitle center>Un núcleo común para todas las áreas</SectionTitle>
@@ -654,7 +654,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           <div className="pig-nucleo pig-rv" style={{ position: 'relative', width: '100%', maxWidth: 1040, margin: '0 auto', aspectRatio: '16 / 9' }}>
             <svg viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
               {MODULOS.map((m) => (
-                <line key={m.id} x1="80" y1="45" x2={m.l[0]} y2={m.l[1]} stroke={m.live ? '#22D3EE' : m.c2} strokeWidth={m.live ? 2.5 : 1.8} strokeDasharray={m.live ? '8 6' : '4 6'} vectorEffect="non-scaling-stroke"
+                <line key={m.id} x1="80" y1="45" x2={m.l[0]} y2={m.l[1]} stroke={m.live ? '#2F8FD1' : m.c2} strokeWidth={m.live ? 2.5 : 1.8} strokeDasharray={m.live ? '8 6' : '4 6'} vectorEffect="non-scaling-stroke"
                   style={m.live ? { animation: 'pig-flow .9s linear infinite' } : { animation: 'pig-flow 2.6s linear infinite', opacity: 0.55 }} />
               ))}
             </svg>
@@ -670,7 +670,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             </div>
             {MODULOS.map((m) => (
               <div key={m.id} style={{ position: 'absolute', ...m.pos, transform: 'translate(-50%, -50%)', width: 'clamp(132px, 24%, 230px)' }}>
-                <div className="pig-lift" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, background: '#FFFFFF', ...(m.live ? { border: '1.5px solid #22D3EE', boxShadow: '0 18px 40px -16px rgba(34,211,238,.6)' } : { border: '1.5px dashed #CBD5E1', boxShadow: '0 10px 24px -18px rgba(11,18,32,.3)' }) }}>
+                <div className="pig-lift" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, background: '#FFFFFF', ...(m.live ? { border: '1.5px solid #2F8FD1', boxShadow: '0 14px 32px -18px rgba(47,143,209,.4)' } : { border: '1.5px dashed #CBD5E1', boxShadow: '0 10px 24px -18px rgba(11,18,32,.3)' }) }}>
                   <span style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(m.live ? { color: '#FFFFFF', background: '#0891B2' } : { color: m.c2, background: `${m.c2}14` }) }}><m.Icon size={18} aria-hidden="true" /></span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                     <span style={{ fontWeight: 700, fontSize: 'clamp(12px, 1.4vw, 15px)' }}>{m.short}</span>
@@ -702,7 +702,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
       {/* ===== CTA FINAL ===== */}
       <section id="acceso" style={{ background: '#F8FAFC', padding: '0 24px 110px' }}>
         <div className="pig-rv" style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', maxWidth: 1240, margin: '0 auto', borderRadius: 32, background: 'linear-gradient(120deg, #1D4ED8, #2563EB 45%, #0E7490)', color: '#FFFFFF', boxShadow: '0 40px 80px -40px rgba(37,99,235,.6)' }}>
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'radial-gradient(500px 260px at 85% 10%, rgba(34,211,238,.35), transparent 70%)' }} />
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'radial-gradient(500px 260px at 85% 10%, rgba(47,143,209,.16), transparent 70%)' }} />
           <svg viewBox="0 0 1400 200" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 20, width: '100%', height: 150, zIndex: -1, opacity: 0.35 }}>
             <path d={ONDA_CTA} pathLength="1000" fill="none" stroke="#FFFFFF" strokeWidth="2" vectorEffect="non-scaling-stroke" style={{ strokeDasharray: '650 350', animation: 'pig-sweep 6s linear infinite' }} />
           </svg>
@@ -790,7 +790,7 @@ function SelectorModulos({ onClose, onElegir }) {
               onClick={m.live ? () => onElegir(m.id) : undefined} className={m.live ? 'pig-lift' : undefined}
               aria-label={m.live ? `${m.name}: iniciar sesión` : `${m.name}: en desarrollo, aún no disponible`}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: m.live ? 'pointer' : 'not-allowed', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: 18, animation: `pig-pop .35s ease ${(0.05 + i * 0.06).toFixed(2)}s both`,
-                ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #22D3EE', boxShadow: '0 16px 36px -22px rgba(8,145,178,.7)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>
+                ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #2F8FD1', boxShadow: '0 16px 36px -22px rgba(8,145,178,.45)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <span style={{ width: 42, height: 42, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(m.live ? { color: '#FFFFFF', background: m.c2 } : { color: '#94A3B8', background: '#EEF2F7' }) }}><m.Icon size={21} aria-hidden="true" /></span>
                 <EstadoBadge live={m.live} />
