@@ -6,7 +6,7 @@
 
 import { useContext, useState } from 'react';
 import {
-  Users, LayoutDashboard, GraduationCap, BriefcaseBusiness, Sun, Moon, X, Menu,
+  Users, LayoutDashboard, GraduationCap, BriefcaseBusiness, X, Menu,
   UserCog, AlertTriangle, Lock,
 } from 'lucide-react';
 import GestionHumana from './GestionHumana';
@@ -46,7 +46,7 @@ function Fondo({ dark }) {
   );
 }
 
-function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCloseMobile }) {
+function MenuRRHH({ t, dark, seccion, onSeccion, onLogout, onCloseMobile }) {
   const user = useContext(AuthUserContext);
   return (
     <>
@@ -96,9 +96,6 @@ function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCloseMobil
             </div>
           </div>
         )}
-        <button onClick={() => setDark(!dark)} className={`w-full flex items-center justify-center gap-2 rounded-md min-h-11 text-xs border ${t.border}`}>
-          {dark ? <Sun size={14} /> : <Moon size={14} />} {dark ? 'Modo claro' : 'Modo oscuro'}
-        </button>
         <button onClick={onLogout} className={`w-full flex items-center justify-center rounded-md min-h-11 text-xs border ${t.border} ${t.muted}`}>
           Cerrar sesión
         </button>
@@ -110,7 +107,7 @@ function MenuRRHH({ t, dark, setDark, seccion, onSeccion, onLogout, onCloseMobil
 // `onSwitchEmpresa`: cambia la empresa ACTIVA de la sesión (usuario con varias empresas);
 // App.jsx vuelve a montar este componente con la empresa nueva.
 export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
-  const [dark, setDark] = useState(false);
+  const dark = false; // modo oscuro quitado — t = uiTheme(dark) siempre resuelve la variante clara
   const t = uiTheme(dark);
   const isSuper = user.role === 'SUPER_ADMIN';
   const misEmpresas = isSuper ? null : (user.empresa_ids?.length ? user.empresa_ids : (user.empresa_id ? [user.empresa_id] : []));
@@ -131,7 +128,7 @@ export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, read
   const empresaLabel = empresa === 'TODAS' ? 'Todas las empresas' : (companyOf(empresa)?.nombre || empresa);
 
   const menu = (extra) => (
-    <MenuRRHH t={t} dark={dark} setDark={setDark} seccion={nav.seccion} onSeccion={irASeccion}
+    <MenuRRHH t={t} dark={dark} seccion={nav.seccion} onSeccion={irASeccion}
       onLogout={onLogout} {...extra} />
   );
 

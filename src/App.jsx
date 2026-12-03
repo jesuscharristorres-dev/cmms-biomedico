@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, Suspense, lazy } from 'react';
 import {
-  Sun, Moon, X, Menu,
+  X, Menu,
   LayoutDashboard, Building2, ListTree,
   Settings, BellRing, AlertTriangle, Lock,
   FolderOpen, ShieldAlert,
@@ -864,7 +864,7 @@ function AmbientBackground({ theme, dark }) {
 /* NAVEGACIÓN LATERAL — compartida entre el sidebar de escritorio    */
 /* (columna fija) y el drawer móvil (superpuesto con backdrop)       */
 /* ---------------------------------------------------------------- */
-function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, setDark, onLogout, readOnly, onCloseMobile }) {
+function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dark, onLogout, readOnly, onCloseMobile }) {
   const user = useContext(AuthUserContext);
   const isSuper = user?.role === 'SUPER_ADMIN';
   const items = MENU.filter(m => !(readOnly && m.guestHidden) && !(m.superOnly && !isSuper));
@@ -925,9 +925,6 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
             </div>
           </div>
         )}
-        <button onClick={() => setDark(!dark)} className={`w-full flex items-center justify-center gap-2 rounded-md min-h-11 text-xs border ${t.border}`}>
-          {dark ? <Sun size={14} /> : <Moon size={14} />} {dark ? 'Modo claro' : 'Modo oscuro'}
-        </button>
         <button onClick={onLogout} className={`w-full flex items-center justify-center rounded-md min-h-11 text-xs border ${t.border} ${t.muted}`}>
           Cerrar sesión
         </button>
@@ -942,7 +939,7 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
 
 function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
   const [equipos, setEquipos] = useState([]);
-  const [dark, setDark] = useState(false);
+  const dark = false; // modo oscuro quitado — t = uiTheme(dark) siempre resuelve la variante clara
   const [menu, setMenu] = useState('dashboard');
   // MULTIEMPRESA: el SUPER_ADMIN empieza en "Todas" y puede filtrar por cualquier empresa.
   // Un usuario de empresa queda fijo en la empresa ACTIVA de su sesión (la que decide el
@@ -1573,7 +1570,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
       <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`}
         style={!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : undefined}>
         <SidebarNav menu={menu} onNavigate={setMenu} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} />
+          t={t} dark={dark} onLogout={onLogout} readOnly={readOnly} />
       </div>
 
       {/* SIDEBAR — móvil: drawer superpuesto, invisible por completo en lg+ */}
@@ -1583,7 +1580,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
           ...(!dark ? { background: SIDEBAR_GRADIENT_LIGHT } : {}),
         }}>
         <SidebarNav menu={menu} onNavigate={(k) => { setMenu(k); setMobileNavOpen(false); }} nuevosReportes={nuevosReportes} accent={accent} accentBg={accentBg}
-          t={t} dark={dark} setDark={setDark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} />
+          t={t} dark={dark} onLogout={onLogout} readOnly={readOnly} onCloseMobile={() => setMobileNavOpen(false)} />
       </div>
 
       {/* MAIN */}
