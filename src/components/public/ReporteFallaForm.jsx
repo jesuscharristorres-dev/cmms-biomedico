@@ -1,13 +1,13 @@
 // src/components/public/ReporteFallaForm.jsx
 import { useState, useEffect, useRef } from 'react';
-import { Search, X, AlertTriangle, Sun, Moon } from 'lucide-react';
+import { Search, X, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../../services/apiFetch.js';
 import { uiTheme } from '../../utils/theme.js';
 import { todayISO } from '../../utils/fechas.js';
 import { uid } from '../../utils/id.js';
 import { DEFAULT_COMPANIES, empresaToCompany } from '../../data/empresas.js';
 import { PRIORIDADES, PRIORIDAD_HEX, equipoLabelCompleto } from '../../data/fallas.js';
-import { Button, Field, TextInput, SelectInput } from '../ui.jsx';
+import { Field, TextInput, SelectInput } from '../ui.jsx';
 import logoIngenieriaClinica from '../../assets/logo-ingenieria-clinica.png';
 
 /* ---------------------------------------------------------------- */
@@ -238,7 +238,7 @@ export default function ReporteFallaForm({ onBack }) {
   const [prioridad, setPrioridad] = useState('Media');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
-  const [dark, setDark] = useState(false);
+  const dark = false; // modo oscuro quitado — t = uiTheme(dark) siempre resuelve la variante clara
   const t = uiTheme(dark);
 
   useEffect(() => {
@@ -314,7 +314,6 @@ export default function ReporteFallaForm({ onBack }) {
       <div className="max-w-lg mx-auto relative">
         <div className="flex items-center justify-between mb-4">
           <button onClick={onBack} className={`text-xs ${t.muted}`}>&larr; Volver</button>
-          <Button variant="outline" size="sm" t={t} icon={dark ? Sun : Moon} iconSize={12} onClick={() => setDark(d => !d)}>{dark ? 'Modo claro' : 'Modo oscuro'}</Button>
         </div>
 
         <div className={`rounded-xl border p-6 ${t.panel} ${t.border}`}>
