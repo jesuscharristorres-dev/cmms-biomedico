@@ -77,16 +77,17 @@ export function colorPorTexto(texto) {
   return paleta[h % paleta.length];
 }
 
-/** Lee un <input type="file"> como { nombreArchivo, base64, mimeType } para enviarlo a la API. */
-export function leerArchivoComoBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const resultado = String(reader.result || '');
-      const base64 = resultado.includes(',') ? resultado.slice(resultado.indexOf(',') + 1) : resultado;
-      resolve({ nombreArchivo: file.name, base64, mimeType: file.type || 'application/octet-stream' });
-    };
-    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
-    reader.readAsDataURL(file);
-  });
+// Documentos por enlace, como en el CMMS biomédico y Gestión Humana: el archivo vive en
+// Drive/OneDrive/SharePoint y la plataforma solo guarda la URL.
+export function esUrlValida(valor) {
+  try {
+    const u = new URL((valor || '').trim());
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+export function abrirEnlace(url) {
+  const limpia = (url || '').trim();
+  if (esUrlValida(limpia)) window.open(limpia, '_blank', 'noopener,noreferrer');
 }

@@ -1,13 +1,12 @@
 // src/ambiental/ui.jsx
 // Piezas visuales del módulo Gestión Ambiental. Mismo tema (`t` = uiTheme de la plataforma),
 // tipografía y lenguaje de tarjetas/badges que el portal, Biomédica y Gestión Humana — mismo
-// patrón que src/rrhh/ui.jsx, con un tipo de campo nuevo ("archivo") porque aquí los
-// documentos se SUBEN de verdad a SharePoint, no se enlazan.
+// patrón que src/rrhh/ui.jsx: los documentos se manejan por ENLACE externo (Drive/OneDrive/
+// SharePoint), nunca se sube el archivo.
 
 import { useEffect, useRef, useState } from 'react';
-import { X, Loader2, Upload, FileText } from 'lucide-react';
-import { COLOR_AMBIENTAL, colorPorTexto } from './formato';
-import { leerArchivoComoBase64 } from './formato';
+import { X, Loader2, Link2, ExternalLink, FileText } from 'lucide-react';
+import { COLOR_AMBIENTAL, colorPorTexto, esUrlValida, abrirEnlace } from './formato';
 
 export function Pill({ color, children, fuerte }) {
   return (
@@ -125,39 +124,6 @@ export function Modal({ t, titulo, subtitulo, onClose, children, pie, ancho = 'm
   );
 }
 
-// Campo de archivo: lee el PDF/imagen/Office elegido y lo deja listo ({ nombreArchivo, base64,
-// mimeType }) para que el servidor lo suba a SharePoint vía Microsoft Graph (lib/sharepoint.js)
-// — nunca se guarda el archivo en Vercel KV, y nunca se envía la URL de un enlace externo.
-function CampoArchivo({ t, value, onChange, campo }) {
-  const [nombre, setNombre] = useState(value?.nombreArchivo || '');
-  const [leyendo, setLeyendo] = useState(false);
-  const [error, setError] = useState('');
-  const onFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) { setError('El archivo supera los 4 MB admitidos.'); return; }
-    setError(''); setLeyendo(true);
-    try {
-      const leido = await leerArchivoComoBase64(file);
-      setNombre(leido.nombreArchivo);
-      onChange(leido);
-    } catch {
-      setError('No se pudo leer el archivo.');
-    } finally { setLeyendo(false); }
-  };
-  return (
-    <div>
-      <label className={`flex items-center gap-2 rounded-lg border border-dashed px-3 min-h-10 cursor-pointer ${t.input}`}>
-        {leyendo ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} className={t.muted} />}
-        <span className="text-xs truncate">{nombre || `Elegir archivo (${campo?.placeholder || 'PDF, Word, Excel o imagen'})`}</span>
-        <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={onFile} />
-      </label>
-      {error && <span className="block text-3xs mt-1 text-red-500">{error}</span>}
-      <span className={`block text-3xs mt-1 ${t.muted}`}>El archivo se sube directamente a SharePoint (máx. 4 MB); aquí solo se guarda la referencia.</span>
-    </div>
-  );
-}
-
 // Formulario genérico en modal (crear documento, registrar residuo, agregar hallazgo…).
 // `campos`: [{ name, label, type: text|date|number|select|textarea|archivo, options, required, full, placeholder, visible }]
 export function FormularioModal({ t, titulo, subtitulo, campos, inicial = {}, textoGuardar = 'Guardar', nota, onGuardar, onClose, color }) {
@@ -174,8 +140,9 @@ export function FormularioModal({ t, titulo, subtitulo, campos, inicial = {}, te
     const err = {};
     camposVisibles.forEach(c => {
       const v = valores[c.name];
-      const vacio = c.type === 'archivo' ? !v : (typeof v === 'string' ? !v.trim() : !v);
+      const vacio = typeof v === 'string' ? !v.trim() : !v;
       if (c.required && vacio) err[c.name] = 'Campo obligatorio.';
+      else if (c.type === 'url' && v && !esUrlValida(v)) err[c.name] = 'Ingresa un enlace válido que empiece por https://';
     });
     setErrores(err);
     if (Object.keys(err).length) return;
@@ -185,8 +152,7 @@ export function FormularioModal({ t, titulo, subtitulo, campos, inicial = {}, te
       await onGuardar(valores);
       onClose();
     } catch (err) {
-      // El servidor valida de nuevo (incluida la subida real a SharePoint): muestra su mensaje
-      // y marca los campos que rechazó — nunca se asume éxito del lado del cliente.
+      // El servidor valida de nuevo: muestra su mensaje y marca los campos que rechazó.
       setErrorGeneral(err.message || 'No se pudo guardar.');
       if (err.details) setErrores(prev => ({ ...prev, ...err.details }));
     } finally { setGuardando(false); }
@@ -205,7 +171,7 @@ export function FormularioModal({ t, titulo, subtitulo, campos, inicial = {}, te
     }>
       <form ref={formRef} onSubmit={guardar} className="grid grid-cols-1 sm:grid-cols-2 gap-3" noValidate>
         {camposVisibles.map(c => (
-          <label key={c.name} className={`block ${c.full || c.type === 'textarea' || c.type === 'archivo' ? 'sm:col-span-2' : ''}`}>
+          <label key={c.name} className={`block ${c.full || c.type === 'textarea' || c.type === 'url' ? 'sm:col-span-2' : ''}`}>
             <span className={`block text-3xs uppercase tracking-wide font-semibold mb-1 ${t.muted}`}>{c.label}{c.required ? ' *' : ''}</span>
             {c.type === 'select' ? (
               <select value={valores[c.name] || ''} onChange={e => set(c.name, e.target.value)} className={claseInput}>
@@ -214,8 +180,22 @@ export function FormularioModal({ t, titulo, subtitulo, campos, inicial = {}, te
               </select>
             ) : c.type === 'textarea' ? (
               <textarea rows={3} value={valores[c.name] || ''} onChange={e => set(c.name, e.target.value)} className={`${claseInput} py-2`} placeholder={c.placeholder} />
-            ) : c.type === 'archivo' ? (
-              <CampoArchivo t={t} campo={c} value={valores[c.name]} onChange={v => set(c.name, v)} />
+            ) : c.type === 'url' ? (
+              <>
+                <span className="flex gap-2">
+                  <span className={`flex-1 min-w-0 flex items-center gap-2 rounded-lg border px-3 min-h-10 ${t.input}`}>
+                    <Link2 size={15} className={`shrink-0 ${t.muted}`} />
+                    <input type="url" inputMode="url" value={valores[c.name] || ''} onChange={e => set(c.name, e.target.value)}
+                      className="flex-1 min-w-0 bg-transparent outline-none text-xs" placeholder={c.placeholder || 'https://drive.google.com/...'} />
+                  </span>
+                  <button type="button" disabled={!esUrlValida(valores[c.name])} title="Abrir el enlace en una pestaña nueva"
+                    onClick={() => abrirEnlace(valores[c.name])}
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-3 min-h-10 text-2xs font-semibold disabled:opacity-40 ${t.border}`}>
+                    <ExternalLink size={13} /> Probar
+                  </button>
+                </span>
+                <span className={`block text-3xs mt-1 ${t.muted}`}>Sube el archivo a Drive/OneDrive/SharePoint y pega aquí el enlace.</span>
+              </>
             ) : c.type === 'checkbox' ? (
               <span className="flex items-center gap-2 min-h-10">
                 <input type="checkbox" checked={!!valores[c.name]} onChange={e => set(c.name, e.target.checked)} className="w-4 h-4" />

@@ -1,8 +1,8 @@
 // tests/ambiental.test.js
 // Módulo Gestión Ambiental (api/ambiental.js + lib/ambiental.js): permiso por módulo,
 // aislamiento entre empresas, solo lectura, validación de entradas, cálculo de estados de
-// documentos, y que la integración con SharePoint nunca simula una subida exitosa sin
-// credenciales configuradas.
+// documentos, y que los documentos se manejan por ENLACE externo (igual que Biomédica/RRHH),
+// nunca subiendo el archivo.
 
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,6 @@ import admin from '../api/admin.js';
 import ambiental from '../api/ambiental.js';
 import { setupStore, call, cookieFrom } from './helpers.js';
 import { calcularEstadoDocumento, diasHasta, CATEGORIAS_DOCUMENTALES } from '../lib/ambiental.js';
-import { sharepointConfigurado, variablesFaltantes, subirArchivo } from '../lib/sharepoint.js';
 
 async function loginAs(user, pass) {
   return cookieFrom(await call(login, { method: 'POST', body: { user, pass } }));
@@ -52,44 +51,6 @@ describe('Gestión Ambiental — reglas puras', () => {
     assert.equal(diasHasta('2026-06-20', '2026-06-15'), 5);
     assert.equal(diasHasta('2026-06-10', '2026-06-15'), -5);
     assert.equal(diasHasta(null, '2026-06-15'), null);
-  });
-});
-
-describe('SharePoint (lib/sharepoint.js) — nunca simula una operación exitosa', () => {
-  before(() => {
-    for (const k of ['MS_GRAPH_TENANT_ID', 'MS_GRAPH_CLIENT_ID', 'MS_GRAPH_CLIENT_SECRET', 'MS_GRAPH_SITE_ID', 'MS_GRAPH_DRIVE_ID']) {
-      delete process.env[k];
-    }
-  });
-
-  test('sharepointConfigurado() es false sin las 5 variables; variablesFaltantes() las lista todas', () => {
-    assert.equal(sharepointConfigurado(), false);
-    assert.deepEqual(variablesFaltantes().sort(), [
-      'MS_GRAPH_CLIENT_ID', 'MS_GRAPH_CLIENT_SECRET', 'MS_GRAPH_DRIVE_ID', 'MS_GRAPH_SITE_ID', 'MS_GRAPH_TENANT_ID',
-    ].sort());
-  });
-
-  test('subirArchivo() sin credenciales lanza 503 explícito, nunca devuelve metadatos falsos', async () => {
-    await assert.rejects(
-      () => subirArchivo('Gestion Ambiental/MACROMED/pgirasa', 'doc.pdf', Buffer.from('x'), 'application/pdf'),
-      (err) => {
-        assert.equal(err.status, 503);
-        assert.match(err.message, /MS_GRAPH_/);
-        return true;
-      },
-    );
-  });
-
-  test('sharepointConfigurado() es true cuando las 5 variables están presentes (no valida que sean correctas)', () => {
-    process.env.MS_GRAPH_TENANT_ID = 't';
-    process.env.MS_GRAPH_CLIENT_ID = 'c';
-    process.env.MS_GRAPH_CLIENT_SECRET = 's';
-    process.env.MS_GRAPH_SITE_ID = 'si';
-    process.env.MS_GRAPH_DRIVE_ID = 'd';
-    assert.equal(sharepointConfigurado(), true);
-    for (const k of ['MS_GRAPH_TENANT_ID', 'MS_GRAPH_CLIENT_ID', 'MS_GRAPH_CLIENT_SECRET', 'MS_GRAPH_SITE_ID', 'MS_GRAPH_DRIVE_ID']) {
-      delete process.env[k];
-    }
   });
 });
 
@@ -171,22 +132,24 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.equal(r.status, 403);
   });
 
-  test('reemplazar el archivo de un documento sin SharePoint configurado falla con 503, y el documento queda intacto (sigue pendiente)', async () => {
+  test('un enlace que no empieza por http(s) se rechaza con 422, y el documento queda intacto (sigue pendiente)', async () => {
     const r = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
-      accion: 'reemplazarArchivoDocumento', id: docId,
-      archivo: { nombreArchivo: 'pgirasa.pdf', base64: Buffer.from('contenido').toString('base64'), mimeType: 'application/pdf' },
+      accion: 'reemplazarArchivoDocumento', id: docId, archivo: { url: 'javascript:alert(1)' },
     } });
-    assert.equal(r.status, 503);
+    assert.equal(r.status, 422);
     const sigue = await call(ambiental, { query: { recurso: 'documento', id: docId }, cookie: ambMacromed });
     assert.equal(sigue.body.documento.estado, 'pendiente');
     assert.equal(sigue.body.documento.archivo, null);
   });
 
-  test('sharepoint-estado reporta que falta configurar, sin exponer ningún secreto', async () => {
-    const r = await call(ambiental, { query: { recurso: 'sharepoint-estado' }, cookie: ambMacromed });
-    assert.equal(r.status, 200);
-    assert.equal(r.body.configurado, false);
-    assert.ok(r.body.faltantes.includes('MS_GRAPH_CLIENT_SECRET'));
+  test('reemplazar el archivo de un documento con un enlace de Drive detecta el proveedor por el host y deja de estar "pendiente"', async () => {
+    const r = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
+      accion: 'reemplazarArchivoDocumento', id: docId, archivo: { url: 'https://drive.google.com/file/d/abc/view' },
+    } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.documento.archivo.nombre, 'Google Drive');
+    assert.equal(r.body.documento.archivo.url, 'https://drive.google.com/file/d/abc/view');
+    assert.notEqual(r.body.documento.estado, 'pendiente');
   });
 
   test('archivar un documento (borrado lógico) lo marca "archivado" sin eliminar el registro', async () => {
