@@ -1,6 +1,6 @@
 // src/components/admin/AdminUsuariosPage.jsx
 import { useState, useEffect } from 'react';
-import { Search, Save, Pencil, Power, Trash2, UserPlus } from 'lucide-react';
+import { Search, Save, Pencil, Power, Trash2, UserPlus, Stethoscope, Handshake, Leaf, Building2 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi.js';
 import { formatFechaCorta } from '../../utils/fechas.js';
 import { ROLE_LABELS } from '../../data/roles.js';
@@ -11,10 +11,28 @@ import { AdminMensaje, FieldError, AdminModal } from './AdminPrimitives.jsx';
 /* ---------- Usuarios ---------- */
 
 const ROLES_USUARIO = ['EMPRESA', 'LECTURA', 'SUPER_ADMIN'];
-// Áreas a las que se puede dar acceso (lib/usuarios.js → MODULOS). Gestión Humana guarda datos
-// personales y de salud: solo entra quien tenga la casilla marcada.
-const MODULOS_USUARIO = [{ key: 'biomedica', label: 'Biomédica' }, { key: 'rrhh', label: 'Gestión Humana' }];
+// Áreas a las que se puede dar acceso (lib/usuarios.js → MODULOS), con el mismo ícono y color
+// de marca que cada módulo ya usa en su propia pantalla de login (LoginScreen.jsx → TEMAS).
+// Gestión Humana guarda datos personales y de salud: solo entra quien tenga la casilla marcada.
+const MODULOS_USUARIO = [
+  { key: 'biomedica', label: 'Biomédica', icon: Stethoscope, color: '#173B6C' },
+  { key: 'rrhh', label: 'Gestión Humana', icon: Handshake, color: '#C2410C' },
+  { key: 'ambiental', label: 'Gestión Ambiental', icon: Leaf, color: '#15803D' },
+];
 const modulosDeUi = (u) => (Array.isArray(u?.modulos) ? u.modulos : ['biomedica']);
+
+// Botón tipo "chip": seleccionado se tiñe con su propio color de marca, no seleccionado queda
+// neutro — mismo patrón visual en Empresas y Módulos, en vez de la grilla de checkboxes plana.
+function ChipToggle({ active, color, icon: Icon, t, onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-2xs font-medium transition-all active:scale-[0.96] ${active ? '' : `${t.input} ${t.muted} hover:opacity-80`}`}
+      style={active ? { background: `${color}18`, borderColor: `${color}66`, color } : undefined}>
+      {Icon && <Icon size={13} style={active ? { color } : undefined} />}
+      {children}
+    </button>
+  );
+}
 
 function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   const editando = !!usuario;
@@ -92,14 +110,13 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
           ellas si tiene más de una (ver el selector de empresa de la app principal). */}
       <Field label={requiereEmpresa ? 'Empresas *' : 'Empresas'} dense>
         {requiereEmpresa ? (
-          <div className={`rounded-md border p-2 grid sm:grid-cols-2 gap-1.5 ${t.input}`}>
+          <div className="flex flex-wrap gap-1.5">
             {activas.length === 0
-              ? <span className={`text-2xs col-span-2 ${t.muted}`}>No hay empresas activas para asignar.</span>
+              ? <span className={`text-2xs ${t.muted}`}>No hay empresas activas para asignar.</span>
               : activas.map(e => (
-                <label key={e.id} className="flex items-center gap-2 text-xs cursor-pointer select-none py-0.5">
-                  <input type="checkbox" checked={form.empresa_ids.includes(e.id)} onChange={() => toggleEmpresa(e.id)} />
+                <ChipToggle key={e.id} t={t} icon={Building2} color={e.color || '#64748B'} active={form.empresa_ids.includes(e.id)} onClick={() => toggleEmpresa(e.id)}>
                   {e.nombre}{e.estado !== 'activo' ? ' (inactiva)' : ''}
-                </label>
+                </ChipToggle>
               ))}
           </div>
         ) : (
@@ -109,12 +126,11 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
       </Field>
       <Field label={requiereEmpresa ? 'Módulos *' : 'Módulos'} dense>
         {requiereEmpresa ? (
-          <div className={`rounded-md border p-2 grid sm:grid-cols-2 gap-1.5 ${t.input}`}>
+          <div className="flex flex-wrap gap-1.5">
             {MODULOS_USUARIO.map(m => (
-              <label key={m.key} className="flex items-center gap-2 text-xs cursor-pointer select-none py-0.5">
-                <input type="checkbox" checked={form.modulos.includes(m.key)} onChange={() => toggleModulo(m.key)} />
+              <ChipToggle key={m.key} t={t} icon={m.icon} color={m.color} active={form.modulos.includes(m.key)} onClick={() => toggleModulo(m.key)}>
                 {m.label}
-              </label>
+              </ChipToggle>
             ))}
           </div>
         ) : (
@@ -134,10 +150,13 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   );
 }
 
-export default function AdminUsuariosPage({ t, accent, currentUserId }) {
+export default function AdminUsuariosPage({ t, accent, currentUserId, activeCompany, onChangeEmpresa }) {
   const [usuarios, setUsuarios] = useState(null);
   const [empresas, setEmpresas] = useState([]);
-  const [filtroEmpresa, setFiltroEmpresa] = useState('');
+  // Filtrar por empresa aquí reutiliza el MISMO selector global de empresa que ya tiñe el
+  // resto de la interfaz (sidebar, botones, acentos) con el color institucional de cada una —
+  // antes tenía su propio estado local, aislado, que solo filtraba la tabla sin recolorear nada.
+  const [soloGlobal, setSoloGlobal] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [modal, setModal] = useState(null); // null | 'nuevo' | usuario
   const [msg, setMsg] = useState(null);
@@ -173,7 +192,9 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
   const q = busqueda.trim().toLowerCase();
   const empresaIdsDeUi = (u) => (u.empresa_ids?.length ? u.empresa_ids : (u.empresa_id ? [u.empresa_id] : []));
   const lista = (usuarios || [])
-    .filter(u => !filtroEmpresa || (filtroEmpresa === '__global' ? empresaIdsDeUi(u).length === 0 : empresaIdsDeUi(u).includes(filtroEmpresa)))
+    .filter(u => soloGlobal
+      ? empresaIdsDeUi(u).length === 0
+      : (activeCompany === 'TODAS' || empresaIdsDeUi(u).includes(activeCompany)))
     .filter(u => !q || [u.nombre, u.email, u.username].filter(Boolean).join(' ').toLowerCase().includes(q))
     .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
@@ -194,12 +215,13 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
           <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por nombre o email…"
             aria-label="Buscar usuarios" className={`flex-1 min-w-0 bg-transparent text-xs outline-none ${t.text}`} />
         </div>
-        <select value={filtroEmpresa} onChange={e => setFiltroEmpresa(e.target.value)} aria-label="Filtrar por empresa"
-          className={`rounded-md border px-2.5 py-1.5 text-xs ${t.input}`}>
-          <option value="">Empresa: Todas</option>
-          <option value="__global">Acceso global (SUPER_ADMIN)</option>
+        <select value={soloGlobal ? '' : activeCompany} disabled={soloGlobal}
+          onChange={e => { setSoloGlobal(false); onChangeEmpresa(e.target.value); }} aria-label="Filtrar por empresa"
+          className={`rounded-md border px-2.5 py-1.5 text-xs ${t.input} ${soloGlobal ? 'opacity-50' : ''}`}>
+          <option value="TODAS">Empresa: Todas</option>
           {empresas.map(e => <option key={e.id} value={e.id}>Empresa: {e.nombre}</option>)}
         </select>
+        <ChipToggle t={t} color="#7C3AED" active={soloGlobal} onClick={() => setSoloGlobal(g => !g)}>Acceso global (SUPER_ADMIN)</ChipToggle>
       </div>
 
       {usuarios === null ? (
