@@ -59,7 +59,7 @@ function Kpi({ t, label, valor, sub, color, icono: Icono }) {
 /* ---------------------------------------------------------------- */
 /* INICIO — tablero de Gestión Ambiental                              */
 /* ---------------------------------------------------------------- */
-function InicioAmbiental({ t, empresa }) {
+function InicioAmbiental({ t, empresa, accent }) {
   const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa), [empresa]);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!resumen) return <Cargando t={t} texto="Cargando indicadores…" />;
@@ -70,7 +70,7 @@ function InicioAmbiental({ t, empresa }) {
       <div>
         <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Documentos</div>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <Kpi t={t} label="Documentos totales" valor={d.total} color={COLOR_AMBIENTAL} icono={FolderOpen} />
+          <Kpi t={t} label="Documentos totales" valor={d.total} color={accent} icono={FolderOpen} />
           <Kpi t={t} label="Vigentes" valor={d.vigentes} color="#16A34A" icono={Check} />
           <Kpi t={t} label="Por vencer" valor={d.porVencer} sub="≤ 30 días" color="#D97706" icono={FileClock} />
           <Kpi t={t} label="Vencidos" valor={d.vencidos} color="#DC2626" icono={FileX2} />
@@ -107,12 +107,12 @@ function InicioAmbiental({ t, empresa }) {
 /* ---------------------------------------------------------------- */
 /* DOCUMENTOS — las 15 categorías (carpetas) → documentos de cada una */
 /* ---------------------------------------------------------------- */
-function TarjetaCategoria({ t, cat, onAbrir }) {
+function TarjetaCategoria({ t, cat, accent, onAbrir }) {
   const estado = ESTADO_CATEGORIA[cat.estadoGeneral] || { label: cat.estadoGeneral, color: '#64748B' };
   return (
     <button onClick={onAbrir} className={`text-left rounded-2xl border p-4 transition hover:shadow-lg hover:-translate-y-0.5 ${t.panel} ${t.border}`}>
       <div className="flex items-start justify-between gap-2">
-        <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: COLOR_AMBIENTAL + '1A', color: COLOR_AMBIENTAL }}><FolderOpen size={17} /></span>
+        <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: accent + '1A', color: accent }}><FolderOpen size={17} /></span>
         <EstadoPill mapa={ESTADO_CATEGORIA} valor={cat.estadoGeneral} />
       </div>
       <div className={`text-3xs font-mono mt-2 ${t.muted}`}>{cat.codigo}</div>
@@ -127,11 +127,11 @@ function TarjetaCategoria({ t, cat, onAbrir }) {
   );
 }
 
-function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) {
+function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notificar }) {
   const [formEnlace, setFormEnlace] = useState(false);
   return (
     <Modal t={t} titulo={doc.nombre} subtitulo={`Versión ${doc.version} · ${doc.codigo || 'sin código'}`} onClose={onClose} ancho="max-w-2xl" pie={
-      <Boton onClick={onClose}>Cerrar</Boton>
+      <Boton color={accent} onClick={onClose}>Cerrar</Boton>
     }>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +153,7 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs truncate">{doc.archivo.nombre}</span>
               <a href={doc.archivo.url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: COLOR_AMBIENTAL }}>
+                className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: accent }}>
                 <ExternalLink size={12} /> Abrir
               </a>
             </div>
@@ -161,7 +161,7 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
             <p className={`text-xs ${t.muted}`}>Sin enlace cargado todavía.</p>
           )}
           {!readOnly && (
-            <Boton pequeno icono={Link2} className="mt-2" onClick={() => setFormEnlace(true)}>
+            <Boton pequeno color={accent} icono={Link2} className="mt-2" onClick={() => setFormEnlace(true)}>
               {doc.archivo ? 'Reemplazar enlace (nueva versión)' : 'Cargar enlace'}
             </Boton>
           )}
@@ -174,7 +174,7 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
               {[...doc.versiones].reverse().map((v, i) => (
                 <li key={i} className="flex items-center justify-between text-2xs">
                   <span>Versión {v.numero} — {fmtFecha(v.fecha?.slice(0, 10))} ({v.usuario})</span>
-                  {v.archivo?.url && <a href={v.archivo.url} target="_blank" rel="noopener noreferrer" style={{ color: COLOR_AMBIENTAL }}><ExternalLink size={12} /></a>}
+                  {v.archivo?.url && <a href={v.archivo.url} target="_blank" rel="noopener noreferrer" style={{ color: accent }}><ExternalLink size={12} /></a>}
                 </li>
               ))}
             </ul>
@@ -182,13 +182,13 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
         )}
 
         {!readOnly && !doc.archivado && (
-          <Boton pequeno icono={Archive} onClick={async () => { await amb.archivarDocumento(doc.id); notificar('Documento archivado.'); onGuardado(); onClose(); }}>
+          <Boton pequeno color={accent} icono={Archive} onClick={async () => { await amb.archivarDocumento(doc.id); notificar('Documento archivado.'); onGuardado(); onClose(); }}>
             Archivar documento
           </Boton>
         )}
       </div>
       {formEnlace && (
-        <FormularioModal t={t} titulo="Cargar enlace del documento" color={COLOR_AMBIENTAL} textoGuardar="Guardar"
+        <FormularioModal t={t} titulo="Cargar enlace del documento" color={accent} textoGuardar="Guardar"
           onClose={() => setFormEnlace(false)}
           campos={[{ name: 'url', label: 'Enlace del documento', type: 'url', required: true }]}
           onGuardar={async ({ url }) => { await amb.reemplazarArchivoDocumento(doc.id, { url }); notificar('Enlace guardado.'); onGuardado(); }}
@@ -198,7 +198,7 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
   );
 }
 
-function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
+function DocumentosAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const [categoriaAbierta, setCategoriaAbierta] = useState(null);
   const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategorias(empresa), [empresa]);
   const { datos: documentos, recargar: recargarDocs } = useDatos(
@@ -216,7 +216,7 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
   if (!categoriaAbierta) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {categorias.map(cat => <TarjetaCategoria key={cat.id} t={t} cat={cat} onAbrir={() => setCategoriaAbierta(cat)} />)}
+        {categorias.map(cat => <TarjetaCategoria key={cat.id} t={t} cat={cat} accent={accent} onAbrir={() => setCategoriaAbierta(cat)} />)}
       </div>
     );
   }
@@ -227,7 +227,7 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
         <button onClick={() => setCategoriaAbierta(null)} className={`inline-flex items-center gap-1 text-xs font-semibold ${t.muted}`}>
           <ChevronLeft size={15} /> Todas las categorías
         </button>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo documento</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo documento</Boton>}
       </div>
       <div>
         <h2 className="text-lg font-bold">{categoriaAbierta.nombre}</h2>
@@ -240,9 +240,9 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'fechaVencimiento', label: 'Vencimiento', render: d => fmtFecha(d.fechaVencimiento) },
         { key: 'estado', label: 'Estado', render: d => <EstadoPill mapa={ESTADO_DOCUMENTO} valor={d.estado} /> },
       ]} />
-      {verDoc && <DetalleDocumento t={t} doc={verDoc} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargarTodo} />}
+      {verDoc && <DetalleDocumento t={t} doc={verDoc} accent={accent} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargarTodo} />}
       {formAbierto && (
-        <FormularioModal t={t} titulo="Nuevo documento" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+        <FormularioModal t={t} titulo="Nuevo documento" color={accent} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'nombre', label: 'Nombre del documento', required: true },
@@ -265,7 +265,7 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* RESIDUOS                                                          */
 /* ---------------------------------------------------------------- */
-function ResiduosAmbiental({ t, empresa, readOnly, notificar }) {
+function ResiduosAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const { datos: residuos, error, recargar } = useDatos(() => amb.listarResiduos(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
@@ -274,7 +274,7 @@ function ResiduosAmbiental({ t, empresa, readOnly, notificar }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Gestión de residuos</h2>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Registrar residuo</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Registrar residuo</Boton>}
       </div>
       <Tabla t={t} vacio="Sin registros de residuos todavía." filas={residuos} columnas={[
         { key: 'fecha', label: 'Fecha', render: r => fmtFecha(r.fecha) },
@@ -285,7 +285,7 @@ function ResiduosAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'responsable', label: 'Responsable' },
       ]} />
       {formAbierto && (
-        <FormularioModal t={t} titulo="Registrar residuo" color={COLOR_AMBIENTAL} textoGuardar="Registrar"
+        <FormularioModal t={t} titulo="Registrar residuo" color={accent} textoGuardar="Registrar"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'fecha', label: 'Fecha', type: 'date', required: true },
@@ -307,7 +307,7 @@ function ResiduosAmbiental({ t, empresa, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* GESTORES AMBIENTALES                                              */
 /* ---------------------------------------------------------------- */
-function GestoresAmbiental({ t, empresa, readOnly, notificar }) {
+function GestoresAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const { datos: gestores, error, recargar } = useDatos(() => amb.listarGestores(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
@@ -316,7 +316,7 @@ function GestoresAmbiental({ t, empresa, readOnly, notificar }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Gestores ambientales</h2>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo gestor</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo gestor</Boton>}
       </div>
       <Tabla t={t} vacio="Sin gestores registrados todavía." filas={gestores} columnas={[
         { key: 'razonSocial', label: 'Razón social', render: g => <span className="font-semibold">{g.razonSocial}</span> },
@@ -326,7 +326,7 @@ function GestoresAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'estado', label: 'Estado', render: g => <Pill color={g.estado === 'activo' ? '#16A34A' : '#64748B'}>{g.estado === 'activo' ? 'Activo' : 'Inactivo'}</Pill> },
       ]} />
       {formAbierto && (
-        <FormularioModal t={t} titulo="Nuevo gestor ambiental" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+        <FormularioModal t={t} titulo="Nuevo gestor ambiental" color={accent} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'razonSocial', label: 'Razón social', required: true },
@@ -348,7 +348,7 @@ function GestoresAmbiental({ t, empresa, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* MANIFIESTOS + CERTIFICADOS                                        */
 /* ---------------------------------------------------------------- */
-function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
+function ManifiestosAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa), [empresa]);
   const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
@@ -360,7 +360,7 @@ function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Manifiestos y certificados de disposición final</h2>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)} disabled={!gestores?.length}>Nuevo manifiesto</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)} disabled={!gestores?.length}>Nuevo manifiesto</Boton>}
       </div>
       {!gestores?.length && <p className={`text-xs ${t.muted}`}>Registra primero un gestor ambiental para poder crear manifiestos.</p>}
       <Tabla t={t} vacio="Sin manifiestos registrados todavía." filas={manifiestos} columnas={[
@@ -370,10 +370,10 @@ function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'tipoResiduo', label: 'Residuo', render: m => `${m.tipoResiduo} (${m.cantidad ?? '—'} ${m.unidad})` },
         { key: 'certificado', label: 'Certificado', render: m => m.certificado
           ? <Pill color="#16A34A">N° {m.certificado.numero}</Pill>
-          : (!readOnly && <button onClick={(e) => { e.stopPropagation(); setCertificarId(m.id); }} className="text-2xs font-semibold underline" style={{ color: COLOR_AMBIENTAL }}>Vincular certificado</button>) },
+          : (!readOnly && <button onClick={(e) => { e.stopPropagation(); setCertificarId(m.id); }} className="text-2xs font-semibold underline" style={{ color: accent }}>Vincular certificado</button>) },
       ]} />
       {formAbierto && (
-        <FormularioModal t={t} titulo="Nuevo manifiesto" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+        <FormularioModal t={t} titulo="Nuevo manifiesto" color={accent} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'numeroManifiesto', label: 'Número de manifiesto', required: true },
@@ -388,7 +388,7 @@ function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
         />
       )}
       {certificarId && (
-        <FormularioModal t={t} titulo="Vincular certificado de disposición final" color={COLOR_AMBIENTAL} textoGuardar="Vincular"
+        <FormularioModal t={t} titulo="Vincular certificado de disposición final" color={accent} textoGuardar="Vincular"
           onClose={() => setCertificarId(null)}
           campos={[
             { name: 'numero', label: 'Número de certificado', required: true },
@@ -405,15 +405,15 @@ function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* AUDITORÍAS, HALLAZGOS Y PLANES DE ACCIÓN                          */
 /* ---------------------------------------------------------------- */
-function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuardado }) {
+function DetalleAuditoria({ t, auditoria, accent, readOnly, notificar, onClose, onGuardado }) {
   const [formHallazgo, setFormHallazgo] = useState(false);
   const [editarHallazgo, setEditarHallazgo] = useState(null);
   return (
-    <Modal t={t} titulo={`Auditoría — ${fmtFecha(auditoria.fecha)}`} subtitulo={auditoria.alcance} onClose={onClose} ancho="max-w-3xl" pie={<Boton onClick={onClose}>Cerrar</Boton>}>
+    <Modal t={t} titulo={`Auditoría — ${fmtFecha(auditoria.fecha)}`} subtitulo={auditoria.alcance} onClose={onClose} ancho="max-w-3xl" pie={<Boton color={accent} onClick={onClose}>Cerrar</Boton>}>
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="text-xs"><span className={t.muted}>Auditores:</span> {auditoria.auditores.join(', ') || '—'}</div>
-          {!readOnly && <Boton pequeno icono={Plus} onClick={() => setFormHallazgo(true)}>Agregar hallazgo</Boton>}
+          {!readOnly && <Boton pequeno color={accent} icono={Plus} onClick={() => setFormHallazgo(true)}>Agregar hallazgo</Boton>}
         </div>
         <Tabla t={t} vacio="Sin hallazgos registrados." filas={auditoria.hallazgos} onFila={!readOnly ? (h => setEditarHallazgo(h)) : undefined} columnas={[
           { key: 'descripcion', label: 'Hallazgo', render: h => <span className="font-semibold">{h.descripcion}</span> },
@@ -424,7 +424,7 @@ function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuarda
         ]} />
       </div>
       {formHallazgo && (
-        <FormularioModal t={t} titulo="Agregar hallazgo" color={COLOR_AMBIENTAL} textoGuardar="Agregar"
+        <FormularioModal t={t} titulo="Agregar hallazgo" color={accent} textoGuardar="Agregar"
           onClose={() => setFormHallazgo(false)}
           campos={[
             { name: 'descripcion', label: 'Descripción del hallazgo', type: 'textarea', required: true, full: true },
@@ -437,7 +437,7 @@ function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuarda
         />
       )}
       {editarHallazgo && (
-        <FormularioModal t={t} titulo="Actualizar hallazgo" color={COLOR_AMBIENTAL} textoGuardar="Guardar"
+        <FormularioModal t={t} titulo="Actualizar hallazgo" color={accent} textoGuardar="Guardar"
           onClose={() => setEditarHallazgo(null)}
           inicial={{
             estado: editarHallazgo.estado,
@@ -464,7 +464,7 @@ function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuarda
   );
 }
 
-function AuditoriasAmbiental({ t, empresa, readOnly, notificar }) {
+function AuditoriasAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const { datos: auditorias, error, recargar } = useDatos(() => amb.listarAuditorias(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [verId, setVerId] = useState(null);
@@ -475,7 +475,7 @@ function AuditoriasAmbiental({ t, empresa, readOnly, notificar }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Auditorías ambientales</h2>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nueva auditoría</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nueva auditoría</Boton>}
       </div>
       <Tabla t={t} vacio="Sin auditorías registradas todavía." filas={auditorias} onFila={a => setVerId(a.id)} columnas={[
         { key: 'fecha', label: 'Fecha', render: a => fmtFecha(a.fecha) },
@@ -484,7 +484,7 @@ function AuditoriasAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'hallazgos', label: 'Hallazgos', render: a => `${a.hallazgos.length} (${a.hallazgos.filter(h => h.estado !== 'cerrado').length} abiertos)` },
       ]} />
       {formAbierto && (
-        <FormularioModal t={t} titulo="Nueva auditoría" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+        <FormularioModal t={t} titulo="Nueva auditoría" color={accent} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'fecha', label: 'Fecha', type: 'date', required: true },
@@ -497,7 +497,7 @@ function AuditoriasAmbiental({ t, empresa, readOnly, notificar }) {
           }}
         />
       )}
-      {abierta && <DetalleAuditoria t={t} auditoria={abierta} readOnly={readOnly} notificar={notificar} onClose={() => setVerId(null)} onGuardado={recargar} />}
+      {abierta && <DetalleAuditoria t={t} auditoria={abierta} accent={accent} readOnly={readOnly} notificar={notificar} onClose={() => setVerId(null)} onGuardado={recargar} />}
     </div>
   );
 }
@@ -528,7 +528,7 @@ function PlanesAmbiental({ t, empresa }) {
 /* ---------------------------------------------------------------- */
 /* ACTIVIDADES PERIÓDICAS                                            */
 /* ---------------------------------------------------------------- */
-function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
+function ActividadesAmbiental({ t, empresa, accent, readOnly, notificar }) {
   const { datos: actividades, error, recargar } = useDatos(() => amb.listarActividades(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [ejecutarId, setEjecutarId] = useState(null);
@@ -538,7 +538,7 @@ function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Actividades ambientales periódicas</h2>
-        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Programar actividad</Boton>}
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Programar actividad</Boton>}
       </div>
       <Tabla t={t} vacio="Sin actividades programadas todavía." filas={actividades} columnas={[
         { key: 'tipo', label: 'Tipo', render: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo },
@@ -547,11 +547,11 @@ function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
         { key: 'fechaPrevista', label: 'Fecha prevista', render: a => fmtFecha(a.fechaPrevista) },
         { key: 'estado', label: 'Estado', render: a => <EstadoPill mapa={ESTADO_ACTIVIDAD} valor={a.estado} /> },
         { key: 'accion', label: '', render: a => !readOnly && a.estado === 'programada' && (
-          <button onClick={(e) => { e.stopPropagation(); setEjecutarId(a.id); }} className="text-2xs font-semibold underline" style={{ color: COLOR_AMBIENTAL }}>Registrar ejecución</button>
+          <button onClick={(e) => { e.stopPropagation(); setEjecutarId(a.id); }} className="text-2xs font-semibold underline" style={{ color: accent }}>Registrar ejecución</button>
         ) },
       ]} />
       {formAbierto && (
-        <FormularioModal t={t} titulo="Programar actividad" color={COLOR_AMBIENTAL} textoGuardar="Programar"
+        <FormularioModal t={t} titulo="Programar actividad" color={accent} textoGuardar="Programar"
           onClose={() => setFormAbierto(false)}
           campos={[
             { name: 'tipo', label: 'Tipo de actividad', type: 'select', required: true, options: TIPOS_ACTIVIDAD.map(t2 => ({ value: t2, label: TIPO_ACTIVIDAD_LABEL[t2] })) },
@@ -564,7 +564,7 @@ function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
         />
       )}
       {ejecutarId && (
-        <FormularioModal t={t} titulo="Registrar ejecución" color={COLOR_AMBIENTAL} textoGuardar="Registrar"
+        <FormularioModal t={t} titulo="Registrar ejecución" color={accent} textoGuardar="Registrar"
           onClose={() => setEjecutarId(null)}
           campos={[
             { name: 'fechaEjecucion', label: 'Fecha de ejecución', type: 'date', required: true },
@@ -581,7 +581,7 @@ function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* REPORTES — exportación a Excel de cada colección                 */
 /* ---------------------------------------------------------------- */
-function ReportesAmbiental({ t, empresa, notificar }) {
+function ReportesAmbiental({ t, empresa, accent, notificar }) {
   const [exportando, setExportando] = useState(null);
   const exportar = async (nombre, cargar, columnas) => {
     setExportando(nombre);
@@ -628,7 +628,7 @@ function ReportesAmbiental({ t, empresa, notificar }) {
           <Card key={r.key} t={t}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold">{r.label}</span>
-              <Boton pequeno icono={Download} disabled={exportando === r.key} onClick={() => exportar(r.key, r.cargar, r.columnas)}>
+              <Boton pequeno color={accent} icono={Download} disabled={exportando === r.key} onClick={() => exportar(r.key, r.cargar, r.columnas)}>
                 {exportando === r.key ? 'Generando…' : 'Exportar'}
               </Boton>
             </div>
@@ -643,15 +643,19 @@ function ReportesAmbiental({ t, empresa, notificar }) {
 /* ---------------------------------------------------------------- */
 /* CONTENEDOR                                                        */
 /* ---------------------------------------------------------------- */
-export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 'TODAS', empresas = [], onCambiarEmpresa, permitirTodas = true, cambiandoEmpresa = false, seccion = 'inicio' }) {
+// `accent`/`accentGradient`: color institucional de la empresa activa (calculado en
+// AmbientalApp, misma fuente que `empresas`) — al elegir "Todas las empresas" caen al verde
+// propio del módulo (COLOR_AMBIENTAL), igual que antes de que existiera este cambio.
+export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 'TODAS', empresas = [], onCambiarEmpresa, permitirTodas = true, cambiandoEmpresa = false, seccion = 'inicio', accent = COLOR_AMBIENTAL, accentGradient }) {
   const [aviso, setAviso] = useState('');
   const notificar = useCallback((msg) => setAviso(msg), []);
+  const gradiente = accentGradient || `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, #22C55E 100%)`;
 
   return (
     <div className="max-w-7xl mx-auto pb-10">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="flex items-start gap-3">
-          <span className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style={{ background: `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, #22C55E 100%)` }}>
+          <span className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style={{ background: gradiente }}>
             <Leaf size={22} />
           </span>
           <div>
@@ -687,15 +691,15 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
         )}
       </div>
 
-      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} />}
-      {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} accent={accent} />}
+      {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} />}
-      {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} notificar={notificar} />}
+      {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} accent={accent} notificar={notificar} />}
       <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
     </div>
   );
