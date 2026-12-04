@@ -14,6 +14,7 @@ import AuthUserContext from '../context/AuthUserContext.js';
 import { COMPANIES, companyOf } from '../data/empresas.js';
 import { ROLE_LABELS } from '../data/roles.js';
 import { uiTheme } from '../utils/theme.js';
+import { shade } from '../utils/color.js';
 import { COLOR_AMBIENTAL, COLOR_AMBIENTAL_CLARO } from './formato';
 
 const SECCIONES = [
@@ -28,39 +29,42 @@ const SECCIONES = [
   { key: 'reportes', label: 'Reportes', icon: FileBarChart },
 ];
 
-const SIDEBAR_AMBIENTAL = 'linear-gradient(180deg, #F0FDF4 0%, #F7FEF9 100%)';
-const ACTIVO_AMBIENTAL = 'linear-gradient(135deg, #BBF7D0 0%, #DCFCE7 100%)';
+// Fondo del sidebar / resalte del ítem activo: un tinte MUY claro del color activo (empresa
+// elegida, o verde del módulo si no hay ninguna) — mismo tono de "lavado" que antes, pero ya
+// no fijo en verde.
+const sidebarBg = (accent) => `linear-gradient(180deg, ${shade(accent, 0.94)} 0%, ${shade(accent, 0.97)} 100%)`;
+const activoBg = (accent) => `linear-gradient(135deg, ${shade(accent, 0.78)} 0%, ${shade(accent, 0.88)} 100%)`;
 
-function MarcaAmbiental({ size = 36 }) {
+function MarcaAmbiental({ size = 36, accentGradient }) {
   return (
     <span className="shrink-0 inline-flex items-center justify-center rounded-xl text-white"
-      style={{ width: size, height: size, background: `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)` }}>
+      style={{ width: size, height: size, background: accentGradient || `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)` }}>
       <Leaf size={Math.round(size * 0.5)} />
     </span>
   );
 }
 
-function Fondo({ dark }) {
+function Fondo({ dark, accent }) {
   const op = dark ? 0.22 : 0.13;
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <div className="absolute rounded-full" style={{ width: '34rem', height: '34rem', top: '-10rem', right: '-8rem', backgroundColor: COLOR_AMBIENTAL_CLARO, opacity: op, filter: 'blur(95px)' }} />
-      <div className="absolute rounded-full" style={{ width: '30rem', height: '30rem', bottom: '-12rem', left: '-8rem', backgroundColor: '#86EFAC', opacity: op, filter: 'blur(100px)' }} />
-      <div className="absolute rounded-full" style={{ width: '26rem', height: '26rem', top: '30%', left: '42%', backgroundColor: COLOR_AMBIENTAL, opacity: op * 0.6, filter: 'blur(110px)' }} />
+      <div className="absolute rounded-full" style={{ width: '34rem', height: '34rem', top: '-10rem', right: '-8rem', backgroundColor: shade(accent, 0.3), opacity: op, filter: 'blur(95px)' }} />
+      <div className="absolute rounded-full" style={{ width: '30rem', height: '30rem', bottom: '-12rem', left: '-8rem', backgroundColor: shade(accent, 0.5), opacity: op, filter: 'blur(100px)' }} />
+      <div className="absolute rounded-full" style={{ width: '26rem', height: '26rem', top: '30%', left: '42%', backgroundColor: accent, opacity: op * 0.6, filter: 'blur(110px)' }} />
     </div>
   );
 }
 
-function MenuAmbiental({ t, dark, seccion, onSeccion, onLogout, onCloseMobile }) {
+function MenuAmbiental({ t, dark, accent, accentGradient, seccion, onSeccion, onLogout, onCloseMobile }) {
   const user = useContext(AuthUserContext);
   return (
     <>
-      <div className="h-1" style={{ background: `linear-gradient(90deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)` }} />
+      <div className="h-1" style={{ background: accentGradient }} />
       <div className="px-4 py-5 border-b flex items-center justify-between" style={{ borderColor: 'inherit' }}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <MarcaAmbiental />
+          <MarcaAmbiental accentGradient={accentGradient} />
           <div className="min-w-0">
-            <div className="text-3xs uppercase tracking-widest truncate" style={{ color: COLOR_AMBIENTAL }}>Plataforma integral</div>
+            <div className="text-3xs uppercase tracking-widest truncate" style={{ color: accent }}>Plataforma integral</div>
             <div className="text-sm font-bold mt-0.5 truncate">Gestión Ambiental</div>
           </div>
         </div>
@@ -79,8 +83,8 @@ function MenuAmbiental({ t, dark, seccion, onSeccion, onLogout, onCloseMobile })
               className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${active ? 'font-semibold' : t.muted}`}
               style={active
                 ? (dark
-                    ? { background: COLOR_AMBIENTAL_CLARO + '1A', color: COLOR_AMBIENTAL_CLARO, borderRight: `2px solid ${COLOR_AMBIENTAL_CLARO}` }
-                    : { background: ACTIVO_AMBIENTAL, color: COLOR_AMBIENTAL, borderRight: `2px solid ${COLOR_AMBIENTAL}` })
+                    ? { background: accent + '1A', color: accent, borderRight: `2px solid ${accent}` }
+                    : { background: activoBg(accent), color: accent, borderRight: `2px solid ${accent}` })
                 : {}}>
               <Icon size={15} className="shrink-0" /> {m.label}
             </button>
@@ -90,7 +94,7 @@ function MenuAmbiental({ t, dark, seccion, onSeccion, onLogout, onCloseMobile })
       <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
         {user && (
           <div className="flex items-center gap-2 min-w-0 pb-1">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: COLOR_AMBIENTAL + '1A', color: COLOR_AMBIENTAL }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: accent + '1A', color: accent }}>
               <UserCog size={15} />
             </div>
             <div className="min-w-0">
@@ -132,8 +136,16 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   const irASeccion = (k) => { setNav(v => ({ seccion: k, n: v.n + 1 })); setMobileNavOpen(false); };
   const empresaLabel = empresa === 'TODAS' ? 'Todas las empresas' : (companyOf(empresa)?.nombre || empresa);
 
+  // Con una empresa específica elegida, toda la interfaz se tiñe con su color institucional
+  // (mismo principio que Biomédica: `theme`/`accent` dependientes de la empresa activa); con
+  // "Todas las empresas" (o sin selector, usuario de una sola empresa fija) cae al verde propio
+  // del módulo — nunca queda "a medias" entre dos marcas.
+  const empresaActiva = empresa !== 'TODAS' ? companyOf(empresa) : null;
+  const accent = empresaActiva?.color || COLOR_AMBIENTAL;
+  const accentGradient = empresaActiva?.gradient || `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)`;
+
   const menu = (extra) => (
-    <MenuAmbiental t={t} dark={dark} seccion={nav.seccion} onSeccion={irASeccion}
+    <MenuAmbiental t={t} dark={dark} accent={accent} accentGradient={accentGradient} seccion={nav.seccion} onSeccion={irASeccion}
       onLogout={onLogout} {...extra} />
   );
 
@@ -154,30 +166,31 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
         <button onClick={() => setMobileNavOpen(true)} aria-label="Abrir menú" className={`flex items-center justify-center w-11 h-11 rounded-md ${t.muted}`}>
           <Menu size={20} />
         </button>
-        <div className="flex items-center gap-2 text-sm font-bold"><MarcaAmbiental size={26} /> Gestión Ambiental</div>
+        <div className="flex items-center gap-2 text-sm font-bold"><MarcaAmbiental size={26} accentGradient={accentGradient} /> Gestión Ambiental</div>
         <div className="w-11 h-11" aria-hidden="true" />
       </div>
 
       <div className="flex flex-1 min-h-0 relative">
         {mobileNavOpen && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />}
 
-        <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`} style={!dark ? { background: SIDEBAR_AMBIENTAL } : undefined}>
+        <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`} style={!dark ? { background: sidebarBg(accent) } : undefined}>
           {menu()}
         </div>
         <div className={`lg:hidden fixed inset-y-0 left-0 z-50 w-64 border-r flex flex-col ${t.panel} ${t.border}`}
           style={{
             transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 300ms cubic-bezier(0.23,1,0.32,1)',
-            ...(!dark ? { background: SIDEBAR_AMBIENTAL } : {}),
+            ...(!dark ? { background: sidebarBg(accent) } : {}),
           }}>
           {menu({ onCloseMobile: () => setMobileNavOpen(false) })}
         </div>
 
         <div className="flex-1 relative overflow-hidden">
-          <Fondo dark={dark} />
+          <Fondo dark={dark} accent={accent} />
           <div className="absolute inset-0 overflow-y-auto p-4 sm:p-6">
             <GestionAmbiental t={t} readOnly={readOnly} empresaLabel={empresaLabel} empresa={empresa} empresas={empresas}
               onCambiarEmpresa={puedeCambiar ? cambiarEmpresa : undefined} permitirTodas={isSuper} cambiandoEmpresa={cambiandoEmpresa}
-              seccion={nav.seccion} onSeccion={(k) => setNav(v => ({ ...v, seccion: k }))} navegacion={nav.n} />
+              seccion={nav.seccion} onSeccion={(k) => setNav(v => ({ ...v, seccion: k }))} navegacion={nav.n}
+              accent={accent} accentGradient={accentGradient} />
           </div>
         </div>
       </div>
