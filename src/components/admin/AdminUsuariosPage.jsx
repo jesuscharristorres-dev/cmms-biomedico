@@ -150,10 +150,13 @@ function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   );
 }
 
-export default function AdminUsuariosPage({ t, accent, currentUserId }) {
+export default function AdminUsuariosPage({ t, accent, currentUserId, activeCompany, onChangeEmpresa }) {
   const [usuarios, setUsuarios] = useState(null);
   const [empresas, setEmpresas] = useState([]);
-  const [filtroEmpresa, setFiltroEmpresa] = useState('');
+  // Filtrar por empresa aquí reutiliza el MISMO selector global de empresa que ya tiñe el
+  // resto de la interfaz (sidebar, botones, acentos) con el color institucional de cada una —
+  // antes tenía su propio estado local, aislado, que solo filtraba la tabla sin recolorear nada.
+  const [soloGlobal, setSoloGlobal] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [modal, setModal] = useState(null); // null | 'nuevo' | usuario
   const [msg, setMsg] = useState(null);
@@ -189,7 +192,9 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
   const q = busqueda.trim().toLowerCase();
   const empresaIdsDeUi = (u) => (u.empresa_ids?.length ? u.empresa_ids : (u.empresa_id ? [u.empresa_id] : []));
   const lista = (usuarios || [])
-    .filter(u => !filtroEmpresa || (filtroEmpresa === '__global' ? empresaIdsDeUi(u).length === 0 : empresaIdsDeUi(u).includes(filtroEmpresa)))
+    .filter(u => soloGlobal
+      ? empresaIdsDeUi(u).length === 0
+      : (activeCompany === 'TODAS' || empresaIdsDeUi(u).includes(activeCompany)))
     .filter(u => !q || [u.nombre, u.email, u.username].filter(Boolean).join(' ').toLowerCase().includes(q))
     .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
@@ -210,12 +215,13 @@ export default function AdminUsuariosPage({ t, accent, currentUserId }) {
           <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por nombre o email…"
             aria-label="Buscar usuarios" className={`flex-1 min-w-0 bg-transparent text-xs outline-none ${t.text}`} />
         </div>
-        <select value={filtroEmpresa} onChange={e => setFiltroEmpresa(e.target.value)} aria-label="Filtrar por empresa"
-          className={`rounded-md border px-2.5 py-1.5 text-xs ${t.input}`}>
-          <option value="">Empresa: Todas</option>
-          <option value="__global">Acceso global (SUPER_ADMIN)</option>
+        <select value={soloGlobal ? '' : activeCompany} disabled={soloGlobal}
+          onChange={e => { setSoloGlobal(false); onChangeEmpresa(e.target.value); }} aria-label="Filtrar por empresa"
+          className={`rounded-md border px-2.5 py-1.5 text-xs ${t.input} ${soloGlobal ? 'opacity-50' : ''}`}>
+          <option value="TODAS">Empresa: Todas</option>
           {empresas.map(e => <option key={e.id} value={e.id}>Empresa: {e.nombre}</option>)}
         </select>
+        <ChipToggle t={t} color="#7C3AED" active={soloGlobal} onClick={() => setSoloGlobal(g => !g)}>Acceso global (SUPER_ADMIN)</ChipToggle>
       </div>
 
       {usuarios === null ? (

@@ -1693,7 +1693,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
         )}
         {menu === 'configuracion' && isSuper && <ConfigPage t={t} onLogout={onLogout} />}
         {menu === 'admin_empresas' && isSuper && <AdminEmpresasPage t={t} accent={accent} onDataChanged={() => setDataVersion(v => v + 1)} />}
-        {menu === 'admin_usuarios' && isSuper && <AdminUsuariosPage t={t} accent={accent} currentUserId={user.id} />}
+        {menu === 'admin_usuarios' && isSuper && <AdminUsuariosPage t={t} accent={accent} currentUserId={user.id} activeCompany={activeCompany} onChangeEmpresa={setActiveCompany} />}
         </Suspense>
         </div>
       </div>
