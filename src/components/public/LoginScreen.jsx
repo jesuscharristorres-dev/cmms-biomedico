@@ -4,6 +4,7 @@ import {
   User, Eye, EyeOff, Lock, ArrowRight, ArrowLeft, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
   Briefcase, Users, Award, Coins, TrendingUp, HeartHandshake, CalendarClock, ClipboardList,
   Syringe, Monitor, TestTube, Dna, Droplet, Thermometer, Activity, Cpu,
+  Leaf, Recycle, TreePine, Trash2, FileText, Truck,
 } from 'lucide-react';
 
 // Empresas del grupo mostradas en el login — solo de marca, independiente de la lista de
@@ -58,15 +59,72 @@ const LOGIN_SCREEN_STYLES = `
     .login-illus, .login-decor, .login-glow, .login-bg-blob, .login-card-wrap, .login-field-in { animation: none; }
   }
 `;
-// `modulo`: el área elegida en la landing ('biomedica' | 'rrhh' | 'ambiental'). Cambia los
-// textos (título, insignia) y oculta "Reportar una falla" (solo tiene sentido en Biomédica).
-// El panel izquierdo (colores, íconos, halo) solo distingue RRHH de "lo demás": Gestión
-// Ambiental reutiliza el mismo tratamiento visual que Biomédica a propósito, por decisión
-// explícita de no crear una identidad gráfica nueva para cada módulo.
+// `modulo`: el área elegida en la landing ('biomedica' | 'rrhh' | 'ambiental'). Cada módulo
+// tiene su propia identidad visual completa en el panel izquierdo (paleta, íconos de la
+// constelación, insignia central) — mismo principio de "protagonismo real" que ya se aplicó
+// a Biomédica y RRHH, extendido a Gestión Ambiental en vez de reutilizar la de Biomédica.
+const TEMAS = {
+  biomedica: {
+    titulo: 'de Equipos Biomédicos', nombre: 'CMMS BIOMÉDICA',
+    fondoPanel: 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)',
+    colorBienvenido: '#173B6C', colorTitulo: '#173B6C', colorLinea: '#173B6C',
+    glow: 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(23,59,108,0.08) 55%, transparent 75%)',
+    insigniaFondo: 'radial-gradient(circle at 32% 26%, #FDFEFF 0%, #EAF3F9 45%, #D9E9F2 100%)',
+    insigniaSombra: 'rgba(23,59,108,0.35)', insigniaColorIcono: '#173B6C', ModuloIcon: Stethoscope,
+    colorAccion: '#173B6C',
+    decor: [
+      { Icon: Syringe, size: 56, color: '#2F8FD1' },
+      { Icon: Monitor, size: 56, color: '#3CAA55' },
+      { Icon: TestTube, size: 56, color: '#F2994A' },
+      { Icon: Dna, size: 56, color: '#4FC3E7' },
+      { Icon: Droplet, size: 56, color: '#173B6C' },
+      { Icon: Thermometer, size: 56, color: '#1E6FA8' },
+      { Icon: Activity, size: 56, color: '#0E7490' },
+      { Icon: Cpu, size: 56, color: '#1D4ED8' },
+    ],
+  },
+  rrhh: {
+    titulo: 'del Talento Humano', nombre: 'GESTIÓN HUMANA',
+    fondoPanel: 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)',
+    colorBienvenido: '#9A3412', colorTitulo: '#7C2D12', colorLinea: '#9A3412',
+    glow: 'radial-gradient(circle, rgba(249,255,255,0.4) 0%, rgba(154,52,18,0.08) 55%, transparent 75%)',
+    insigniaFondo: 'radial-gradient(circle at 32% 26%, #FFFDFB 0%, #FBEEE3 45%, #F3DCC8 100%)',
+    insigniaSombra: 'rgba(154,52,18,0.45)', insigniaColorIcono: '#9A3412', ModuloIcon: Handshake,
+    colorAccion: '#C2410C',
+    decor: [
+      { Icon: Briefcase, size: 56, color: '#C2410C' },
+      { Icon: Users, size: 56, color: '#EA580C' },
+      { Icon: Award, size: 56, color: '#F59E0B' },
+      { Icon: Coins, size: 56, color: '#FB923C' },
+      { Icon: TrendingUp, size: 56, color: '#9A3412' },
+      { Icon: HeartHandshake, size: 56, color: '#DC2626' },
+      { Icon: CalendarClock, size: 56, color: '#D97706' },
+      { Icon: ClipboardList, size: 56, color: '#B45309' },
+    ],
+  },
+  ambiental: {
+    titulo: 'Ambiental', nombre: 'GESTIÓN AMBIENTAL',
+    fondoPanel: 'linear-gradient(160deg, #D7ECD9 0%, #BBDCC0 50%, #9FCCA8 100%)',
+    colorBienvenido: '#166534', colorTitulo: '#14532D', colorLinea: '#166534',
+    glow: 'radial-gradient(circle, rgba(240,253,244,0.4) 0%, rgba(22,101,52,0.08) 55%, transparent 75%)',
+    insigniaFondo: 'radial-gradient(circle at 32% 26%, #FAFFF9 0%, #E7F7EA 45%, #D3EFD9 100%)',
+    insigniaSombra: 'rgba(22,101,52,0.4)', insigniaColorIcono: '#166534', ModuloIcon: Leaf,
+    colorAccion: '#15803D',
+    decor: [
+      { Icon: Leaf, size: 56, color: '#15803D' },
+      { Icon: Recycle, size: 56, color: '#16A34A' },
+      { Icon: Droplet, size: 56, color: '#0E7490' },
+      { Icon: TreePine, size: 56, color: '#166534' },
+      { Icon: Trash2, size: 56, color: '#65A30D' },
+      { Icon: Truck, size: 56, color: '#0D9488' },
+      { Icon: ShieldCheck, size: 56, color: '#4D7C0F' },
+      { Icon: FileText, size: 56, color: '#84CC16' },
+    ],
+  },
+};
+
 export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, modulo = 'biomedica' }) {
-  const esRRHH = modulo === 'rrhh';
-  const tituloModulo = modulo === 'rrhh' ? 'del Talento Humano' : modulo === 'ambiental' ? 'Ambiental' : 'de Equipos Biomédicos';
-  const nombreModulo = modulo === 'rrhh' ? 'GESTIÓN HUMANA' : modulo === 'ambiental' ? 'GESTIÓN AMBIENTAL' : 'CMMS BIOMÉDICA';
+  const tema = TEMAS[modulo] || TEMAS.biomedica;
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -107,27 +165,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
   // Constelación decorativa alrededor de la insignia del módulo — puramente visual (sin
   // texto, sin datos), con sus íconos conectados al centro por líneas finas (ver el <svg>
   // más abajo). Biomédica evoca equipos biomédicos reales + señales vitales; Gestión Humana
-  // evoca contratación/reconocimiento/nómina/desempeño/bienestar/horarios/expediente.
+  // evoca contratación/reconocimiento/nómina/desempeño/bienestar/horarios/expediente; Gestión
+  // Ambiental evoca residuos/reciclaje/agua/sostenibilidad/transporte/cumplimiento.
   // Posiciones en órbita (ver posOrbita), no una grilla de tarjetas.
-  const DECOR_ICONS = esRRHH ? [
-    { Icon: Briefcase, size: 56, color: '#C2410C' },
-    { Icon: Users, size: 56, color: '#EA580C' },
-    { Icon: Award, size: 56, color: '#F59E0B' },
-    { Icon: Coins, size: 56, color: '#FB923C' },
-    { Icon: TrendingUp, size: 56, color: '#9A3412' },
-    { Icon: HeartHandshake, size: 56, color: '#DC2626' },
-    { Icon: CalendarClock, size: 56, color: '#D97706' },
-    { Icon: ClipboardList, size: 56, color: '#B45309' },
-  ] : [
-    { Icon: Syringe, size: 56, color: '#2F8FD1' },
-    { Icon: Monitor, size: 56, color: '#3CAA55' },
-    { Icon: TestTube, size: 56, color: '#F2994A' },
-    { Icon: Dna, size: 56, color: '#4FC3E7' },
-    { Icon: Droplet, size: 56, color: '#173B6C' },
-    { Icon: Thermometer, size: 56, color: '#1E6FA8' },
-    { Icon: Activity, size: 56, color: '#0E7490' },
-    { Icon: Cpu, size: 56, color: '#1D4ED8' },
-  ];
+  const DECOR_ICONS = tema.decor;
   // Posición de cada ícono en órbita alrededor del centro — ángulos repartidos en partes
   // iguales, empezando arriba. `radio` en px, igual para todos.
   const RADIO_ORBITA = 158;
@@ -135,9 +176,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
     const ang = (-90 + (360 / total) * i) * (Math.PI / 180);
     return { x: Math.cos(ang) * RADIO_ORBITA, y: Math.sin(ang) * RADIO_ORBITA };
   }
-  const ModuloIcon = esRRHH ? Handshake : Stethoscope;
-  const insigniaSombra = esRRHH ? 'rgba(154,52,18,0.45)' : 'rgba(23,59,108,0.35)';
-  const insigniaColorIcono = esRRHH ? '#9A3412' : '#173B6C';
+  const ModuloIcon = tema.ModuloIcon;
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 lg:p-8 relative overflow-hidden"
@@ -160,7 +199,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
             usuario: menos "panel blanco con formas pastel" y más una superficie propia donde
             la red de íconos y la tarjeta de empresas destacan por contraste real. */}
         <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between items-center text-center gap-6 p-10"
-          style={{ background: esRRHH ? 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)' : 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)' }}>
+          style={{ background: tema.fondoPanel }}>
 
           {/* motas dispersas — textura sutil, no son datos ni decoración con significado */}
           {[[8,10],[92,16],[14,88],[88,80],[48,6],[6,52],[94,46],[30,94]].map(([lx, ly], i) => (
@@ -169,9 +208,9 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
 
           {/* texto */}
           <div className="relative">
-            <p className="text-xs font-bold tracking-[0.2em]" style={{ color: esRRHH ? '#9A3412' : '#173B6C' }}>BIENVENIDO</p>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-1.5 max-w-xs mx-auto leading-snug" style={{ color: esRRHH ? '#7C2D12' : '#173B6C' }}>
-              Sistema Integral para la Gestión {tituloModulo}
+            <p className="text-xs font-bold tracking-[0.2em]" style={{ color: tema.colorBienvenido }}>BIENVENIDO</p>
+            <h1 className="text-2xl font-extrabold tracking-tight mt-1.5 max-w-xs mx-auto leading-snug" style={{ color: tema.colorTitulo }}>
+              Sistema Integral para la Gestión {tema.titulo}
             </h1>
           </div>
 
@@ -181,13 +220,13 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               con el ícono a color, no un bloque de color sólido). */}
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
-              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: esRRHH ? 'radial-gradient(circle, rgba(249,255,255,0.4) 0%, rgba(154,52,18,0.08) 55%, transparent 75%)' : 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(23,59,108,0.08) 55%, transparent 75%)' }} aria-hidden="true" />
+              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: tema.glow }} aria-hidden="true" />
 
               {/* líneas de la red — una por ícono, del centro a su posición en la órbita */}
               <svg className="absolute inset-0 w-full h-full opacity-70" aria-hidden="true">
                 {DECOR_ICONS.map((_, i) => {
                   const { x, y } = posOrbita(i, DECOR_ICONS.length);
-                  return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={esRRHH ? '#9A3412' : '#173B6C'} strokeWidth="1" />;
+                  return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={tema.colorLinea} strokeWidth="1" />;
                 })}
               </svg>
 
@@ -211,13 +250,11 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               <div className="login-illus absolute inset-0 flex items-center justify-center z-10" style={{ top: '-4%' }}>
                 <span className="relative flex items-center justify-center w-full h-full" style={{
                   width: 206, height: 206, borderRadius: 46,
-                  background: esRRHH
-                    ? 'radial-gradient(circle at 32% 26%, #FFFDFB 0%, #FBEEE3 45%, #F3DCC8 100%)'
-                    : 'radial-gradient(circle at 32% 26%, #FDFEFF 0%, #EAF3F9 45%, #D9E9F2 100%)',
-                  boxShadow: `0 26px 50px -22px ${insigniaSombra}, inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -8px 16px rgba(0,0,0,0.06)`,
+                  background: tema.insigniaFondo,
+                  boxShadow: `0 26px 50px -22px ${tema.insigniaSombra}, inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -8px 16px rgba(0,0,0,0.06)`,
                   border: '1.5px solid rgba(255,255,255,0.85)',
                 }}>
-                  <ModuloIcon size={90} color={insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
+                  <ModuloIcon size={90} color={tema.insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
                 </span>
               </div>
             </div>
@@ -242,11 +279,11 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
             {onBack && (
               <button type="button" onClick={onBack}
                 className="login-fast inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold mb-5 -mt-1 hover:-translate-x-0.5"
-                style={{ color: esRRHH ? '#C2410C' : '#173B6C', borderColor: esRRHH ? '#C2410C40' : '#173B6C40', background: esRRHH ? '#C2410C0D' : '#173B6C0D' }}>
+                style={{ color: tema.colorAccion, borderColor: `${tema.colorAccion}40`, background: `${tema.colorAccion}0D` }}>
                 <ArrowLeft size={14} /> Volver al inicio
               </button>
             )}
-            <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{nombreModulo}</div>
+            <div className="text-xl font-bold tracking-wide text-center" style={{ color: tema.colorAccion }}>{tema.nombre}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
 
             <form onSubmit={submit} className="space-y-4">
