@@ -30,7 +30,6 @@ const filtroEmpresa = (empresa) => (empresa && empresa !== 'TODAS' ? { empresa }
 
 /* ---- tablero y catálogo ---- */
 export const obtenerResumen = (empresa) => leer({ recurso: 'resumen', ...filtroEmpresa(empresa) });
-export const obtenerSharepointEstado = async () => leer({ recurso: 'sharepoint-estado' });
 
 /* ---- documentos ---- */
 export const listarCategorias = async (empresa) => (await leer({ recurso: 'categorias', ...filtroEmpresa(empresa) })).categorias;

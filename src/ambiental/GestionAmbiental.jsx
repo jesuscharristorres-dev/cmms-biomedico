@@ -9,13 +9,13 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
   AlertTriangle, FileWarning, FileX2, FileClock, Plus, ChevronLeft,
-  ExternalLink, Upload, History, Archive, Check, Download,
+  ExternalLink, Link2, History, Archive, Check, Download,
 } from 'lucide-react';
 import * as amb from './ambientalService';
 import {
   COLOR_AMBIENTAL, ESTADO_DOCUMENTO, ESTADO_CATEGORIA, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
   ESTADO_PLAN, ESTADO_ACTIVIDAD, NIVEL_ALERTA, TIPO_ACTIVIDAD_LABEL, UNIDADES_RESIDUO,
-  CLASIFICACIONES_HALLAZGO, ESTADOS_HALLAZGO, TIPOS_ACTIVIDAD, fmtFecha, leerArchivoComoBase64,
+  CLASIFICACIONES_HALLAZGO, ESTADOS_HALLAZGO, TIPOS_ACTIVIDAD, fmtFecha,
 } from './formato';
 import { Aviso, Boton, Card, EstadoPill, FormularioModal, Modal, Pill, Tabla } from './ui';
 
@@ -128,22 +128,7 @@ function TarjetaCategoria({ t, cat, onAbrir }) {
 }
 
 function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) {
-  const [subiendo, setSubiendo] = useState(false);
-  const [errorArchivo, setErrorArchivo] = useState('');
-  const subirNuevo = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) { setErrorArchivo('El archivo supera los 4 MB admitidos.'); return; }
-    setSubiendo(true); setErrorArchivo('');
-    try {
-      const archivo = await leerArchivoComoBase64(file);
-      await amb.reemplazarArchivoDocumento(doc.id, archivo);
-      notificar('Documento subido a SharePoint correctamente.');
-      onGuardado();
-    } catch (err) {
-      setErrorArchivo(err.message || 'No se pudo subir el archivo a SharePoint.');
-    } finally { setSubiendo(false); }
-  };
+  const [formEnlace, setFormEnlace] = useState(false);
   return (
     <Modal t={t} titulo={doc.nombre} subtitulo={`Versión ${doc.version} · ${doc.codigo || 'sin código'}`} onClose={onClose} ancho="max-w-2xl" pie={
       <Boton onClick={onClose}>Cerrar</Boton>
@@ -163,26 +148,23 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
         {doc.observaciones && <p className={`text-2xs italic ${t.muted}`}>{doc.observaciones}</p>}
 
         <div className={`rounded-xl border p-3 ${t.border}`}>
-          <div className="text-2xs font-semibold mb-2">Archivo en SharePoint</div>
+          <div className="text-2xs font-semibold mb-2">Enlace del documento</div>
           {doc.archivo ? (
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs truncate">{doc.archivo.nombre}</span>
-              <a href={doc.archivo.webUrl} target="_blank" rel="noopener noreferrer"
+              <a href={doc.archivo.url} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: COLOR_AMBIENTAL }}>
-                <ExternalLink size={12} /> Abrir en SharePoint
+                <ExternalLink size={12} /> Abrir
               </a>
             </div>
           ) : (
-            <p className={`text-xs ${t.muted}`}>Sin archivo cargado todavía.</p>
+            <p className={`text-xs ${t.muted}`}>Sin enlace cargado todavía.</p>
           )}
           {!readOnly && (
-            <label className={`mt-2 flex items-center gap-2 rounded-lg border border-dashed px-3 min-h-10 cursor-pointer ${t.input}`}>
-              <Upload size={14} className={t.muted} />
-              <span className="text-xs">{subiendo ? 'Subiendo a SharePoint…' : doc.archivo ? 'Reemplazar archivo (nueva versión)' : 'Subir archivo'}</span>
-              <input type="file" className="hidden" disabled={subiendo} accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={subirNuevo} />
-            </label>
+            <Boton pequeno icono={Link2} className="mt-2" onClick={() => setFormEnlace(true)}>
+              {doc.archivo ? 'Reemplazar enlace (nueva versión)' : 'Cargar enlace'}
+            </Boton>
           )}
-          {errorArchivo && <p className="text-3xs text-red-500 mt-1">{errorArchivo}</p>}
         </div>
 
         {doc.versiones?.length > 0 && (
@@ -192,7 +174,7 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
               {[...doc.versiones].reverse().map((v, i) => (
                 <li key={i} className="flex items-center justify-between text-2xs">
                   <span>Versión {v.numero} — {fmtFecha(v.fecha?.slice(0, 10))} ({v.usuario})</span>
-                  {v.archivo?.webUrl && <a href={v.archivo.webUrl} target="_blank" rel="noopener noreferrer" style={{ color: COLOR_AMBIENTAL }}><ExternalLink size={12} /></a>}
+                  {v.archivo?.url && <a href={v.archivo.url} target="_blank" rel="noopener noreferrer" style={{ color: COLOR_AMBIENTAL }}><ExternalLink size={12} /></a>}
                 </li>
               ))}
             </ul>
@@ -205,6 +187,13 @@ function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) 
           </Boton>
         )}
       </div>
+      {formEnlace && (
+        <FormularioModal t={t} titulo="Cargar enlace del documento" color={COLOR_AMBIENTAL} textoGuardar="Guardar"
+          onClose={() => setFormEnlace(false)}
+          campos={[{ name: 'url', label: 'Enlace del documento', type: 'url', required: true }]}
+          onGuardar={async ({ url }) => { await amb.reemplazarArchivoDocumento(doc.id, { url }); notificar('Enlace guardado.'); onGuardado(); }}
+        />
+      )}
     </Modal>
   );
 }
@@ -255,7 +244,7 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo documento" color={COLOR_AMBIENTAL} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
-          nota="El documento se crea sin archivo; súbelo después desde su ficha (se guarda directamente en SharePoint)."
+          nota="El documento se crea sin enlace; pégalo después desde su ficha (Drive, OneDrive o SharePoint)."
           campos={[
             { name: 'nombre', label: 'Nombre del documento', required: true },
             { name: 'codigo', label: 'Código documental' },
@@ -404,7 +393,7 @@ function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
           campos={[
             { name: 'numero', label: 'Número de certificado', required: true },
             { name: 'fechaDisposicion', label: 'Fecha de disposición', type: 'date', required: true },
-            { name: 'archivo', label: 'Certificado (PDF)', type: 'archivo' },
+            { name: 'archivo', label: 'Enlace del certificado', type: 'url' },
           ]}
           onGuardar={async (datos) => { await amb.vincularCertificado(certificarId, datos); notificar('Certificado vinculado.'); recargar(); }}
         />
@@ -442,7 +431,7 @@ function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuarda
             { name: 'clasificacion', label: 'Clasificación', type: 'select', required: true, options: CLASIFICACIONES_HALLAZGO.map(c => ({ value: c, label: CLASIFICACION_HALLAZGO[c].label })) },
             { name: 'responsable', label: 'Responsable', required: true },
             { name: 'fechaCompromiso', label: 'Fecha de compromiso', type: 'date' },
-            { name: 'evidencia', label: 'Evidencia (opcional)', type: 'archivo' },
+            { name: 'evidencia', label: 'Enlace de evidencia (opcional)', type: 'url' },
           ]}
           onGuardar={async (datos) => { await amb.agregarHallazgo(auditoria.id, datos); notificar('Hallazgo agregado.'); onGuardado(); }}
         />
@@ -579,7 +568,7 @@ function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
           onClose={() => setEjecutarId(null)}
           campos={[
             { name: 'fechaEjecucion', label: 'Fecha de ejecución', type: 'date', required: true },
-            { name: 'evidencia', label: 'Evidencia (opcional)', type: 'archivo' },
+            { name: 'evidencia', label: 'Enlace de evidencia (opcional)', type: 'url' },
             { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
           ]}
           onGuardar={async (datos) => { await amb.registrarEjecucionActividad(ejecutarId, datos); notificar('Ejecución registrada.'); recargar(); }}
@@ -650,31 +639,6 @@ function ReportesAmbiental({ t, empresa, notificar }) {
   );
 }
 
-/* ---------------------------------------------------------------- */
-/* CONFIGURACIÓN — estado de la integración con SharePoint            */
-/* ---------------------------------------------------------------- */
-function ConfiguracionAmbiental({ t }) {
-  const { datos, error } = useDatos(() => amb.obtenerSharepointEstado(), []);
-  if (error) return <ErrorCarga t={t} mensaje={error} />;
-  if (!datos) return <Cargando t={t} />;
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-bold">Configuración</h2>
-      <Card t={t} titulo="Integración con Microsoft SharePoint" color={COLOR_AMBIENTAL}>
-        {datos.configurado ? (
-          <p className="text-xs flex items-center gap-2" style={{ color: '#16A34A' }}><Check size={14} /> Configurada: los documentos se suben y consultan directamente en SharePoint.</p>
-        ) : (
-          <>
-            <p className="text-xs text-red-500">No configurada todavía: subir o reemplazar archivos fallará hasta que un administrador configure estas variables en Vercel (nunca en el frontend):</p>
-            <ul className="mt-2 text-2xs font-mono space-y-1">
-              {datos.faltantes.map(v => <li key={v} className={t.muted}>· {v}</li>)}
-            </ul>
-          </>
-        )}
-      </Card>
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- */
 /* CONTENEDOR                                                        */
@@ -732,8 +696,6 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
       {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} />}
       {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} notificar={notificar} />}
-      {seccion === 'configuracion' && <ConfiguracionAmbiental t={t} />}
-
       <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
     </div>
   );

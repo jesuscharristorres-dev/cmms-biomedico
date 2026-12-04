@@ -19,13 +19,11 @@
 // GET  ?recurso=auditoria&id=                      → una auditoría con sus hallazgos
 // GET  ?recurso=actividades[&empresa=][&tipo=]     → actividades periódicas
 // GET  ?recurso=historial[&empresa=][&entidad=][&entidadId=] → trazabilidad
-// GET  ?recurso=sharepoint-estado                  → si la integración está configurada (sin exponer secretos)
 // POST { accion, ... }                             → crear/editar cada una de las entidades de arriba
 
 import { requireAuth } from '../lib/auth.js';
 import { empresaFilter, resolveEmpresaForWrite } from '../lib/tenancy.js';
 import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
-import { sharepointConfigurado, variablesFaltantes } from '../lib/sharepoint.js';
 import {
   resumenCategorias, resumenTablero,
   listarDocumentos, obtenerDocumento, crearDocumento, actualizarDocumento, reemplazarArchivoDocumento, archivarDocumento,
@@ -56,7 +54,6 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
     if (recurso === 'auditoria') return res.status(200).json({ auditoria: await obtenerAuditoria(ctx, req.query?.id) });
     if (recurso === 'actividades') return res.status(200).json({ actividades: await listarActividades(ctx, { empresa, tipo: req.query?.tipo }) });
     if (recurso === 'historial') return res.status(200).json({ historial: await listarHistorial(ctx, { empresa, entidad: req.query?.entidad, entidadId: req.query?.entidadId }) });
-    if (recurso === 'sharepoint-estado') return res.status(200).json({ configurado: sharepointConfigurado(), faltantes: variablesFaltantes() });
     throw new HttpError(400, 'Recurso no válido.');
   }
 

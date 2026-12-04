@@ -7,7 +7,7 @@
 import { useContext, useState } from 'react';
 import {
   Leaf, LayoutDashboard, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
-  CalendarClock, FileBarChart, Settings, X, Menu, UserCog, AlertTriangle, Lock,
+  CalendarClock, FileBarChart, X, Menu, UserCog, AlertTriangle, Lock,
 } from 'lucide-react';
 import GestionAmbiental from './GestionAmbiental';
 import AuthUserContext from '../context/AuthUserContext.js';
@@ -26,7 +26,6 @@ const SECCIONES = [
   { key: 'planes', label: 'Planes de mejoramiento', icon: ListChecks },
   { key: 'actividades', label: 'Actividades ambientales', icon: CalendarClock },
   { key: 'reportes', label: 'Reportes', icon: FileBarChart },
-  { key: 'configuracion', label: 'Configuración', icon: Settings },
 ];
 
 const SIDEBAR_AMBIENTAL = 'linear-gradient(180deg, #F0FDF4 0%, #F7FEF9 100%)';
