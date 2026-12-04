@@ -84,22 +84,28 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
   });
 
   let docId;
-  test('crear un documento lo deja en la empresa del usuario, "pendiente" (sin archivo todavía)', async () => {
+  test('crear un documento exige el enlace desde el inicio (un solo paso, igual que Biomédica/RRHH)', async () => {
+    const sinUrl = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
+      accion: 'crearDocumento', datos: { categoria: 'pgirasa', nombre: 'PGIRASA 2026' },
+    } });
+    assert.equal(sinUrl.status, 422);
+
     const r = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
       accion: 'crearDocumento',
-      datos: { categoria: 'pgirasa', nombre: 'PGIRASA 2026', responsable: 'Juan Pérez', fechaVencimiento: '2027-01-01' },
+      datos: { categoria: 'pgirasa', nombre: 'PGIRASA 2026', responsable: 'Juan Pérez', fechaVencimiento: '2027-01-01', url: 'https://drive.google.com/file/d/xyz/view' },
     } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     docId = r.body.documento.id;
-    assert.equal(r.body.documento.estado, 'pendiente');
+    assert.equal(r.body.documento.archivo.nombre, 'Google Drive');
+    assert.notEqual(r.body.documento.estado, 'pendiente');
     assert.equal(r.body.documento.empresa, 'MACROMED');
   });
 
-  test('categoría "pgirasa" ahora refleja 1 documento pendiente', async () => {
+  test('categoría "pgirasa" ahora refleja 1 documento con enlace cargado', async () => {
     const r = await call(ambiental, { query: { recurso: 'categorias' }, cookie: ambMacromed });
     const pgirasa = r.body.categorias.find(c => c.id === 'pgirasa');
     assert.equal(pgirasa.totalDocumentos, 1);
-    assert.equal(pgirasa.estadoGeneral, 'pendiente');
+    assert.notEqual(pgirasa.estadoGeneral, 'pendiente');
   });
 
   test('otra empresa no ve el documento (404, como si no existiera) ni puede editarlo', async () => {
@@ -132,24 +138,26 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.equal(r.status, 403);
   });
 
-  test('un enlace que no empieza por http(s) se rechaza con 422, y el documento queda intacto (sigue pendiente)', async () => {
+  test('un enlace que no empieza por http(s) se rechaza con 422, y el documento conserva el enlace anterior', async () => {
     const r = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
       accion: 'reemplazarArchivoDocumento', id: docId, archivo: { url: 'javascript:alert(1)' },
     } });
     assert.equal(r.status, 422);
     const sigue = await call(ambiental, { query: { recurso: 'documento', id: docId }, cookie: ambMacromed });
-    assert.equal(sigue.body.documento.estado, 'pendiente');
-    assert.equal(sigue.body.documento.archivo, null);
+    assert.equal(sigue.body.documento.archivo.url, 'https://drive.google.com/file/d/xyz/view');
+    assert.equal(sigue.body.documento.version, 1);
   });
 
-  test('reemplazar el archivo de un documento con un enlace de Drive detecta el proveedor por el host y deja de estar "pendiente"', async () => {
+  test('reemplazar el archivo de un documento con un enlace de SharePoint detecta el proveedor por el host y suma una versión', async () => {
     const r = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
-      accion: 'reemplazarArchivoDocumento', id: docId, archivo: { url: 'https://drive.google.com/file/d/abc/view' },
+      accion: 'reemplazarArchivoDocumento', id: docId, archivo: { url: 'https://miempresa.sharepoint.com/sites/x/pgirasa.pdf' },
     } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(r.body.documento.archivo.nombre, 'Google Drive');
-    assert.equal(r.body.documento.archivo.url, 'https://drive.google.com/file/d/abc/view');
-    assert.notEqual(r.body.documento.estado, 'pendiente');
+    assert.equal(r.body.documento.archivo.nombre, 'SharePoint');
+    assert.equal(r.body.documento.archivo.url, 'https://miempresa.sharepoint.com/sites/x/pgirasa.pdf');
+    assert.equal(r.body.documento.version, 2);
+    assert.equal(r.body.documento.versiones.length, 1);
+    assert.equal(r.body.documento.versiones[0].archivo.nombre, 'Google Drive');
   });
 
   test('archivar un documento (borrado lógico) lo marca "archivado" sin eliminar el registro', async () => {

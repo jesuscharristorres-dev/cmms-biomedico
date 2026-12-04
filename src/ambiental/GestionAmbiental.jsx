@@ -244,9 +244,9 @@ function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo documento" color={COLOR_AMBIENTAL} textoGuardar="Crear"
           onClose={() => setFormAbierto(false)}
-          nota="El documento se crea sin enlace; pégalo después desde su ficha (Drive, OneDrive o SharePoint)."
           campos={[
             { name: 'nombre', label: 'Nombre del documento', required: true },
+            { name: 'url', label: 'Enlace del documento', type: 'url', required: true },
             { name: 'codigo', label: 'Código documental' },
             { name: 'responsable', label: 'Responsable' },
             { name: 'fechaElaboracion', label: 'Fecha de elaboración', type: 'date' },
