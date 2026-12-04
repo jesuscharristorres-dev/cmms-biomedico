@@ -58,10 +58,15 @@ const LOGIN_SCREEN_STYLES = `
     .login-illus, .login-decor, .login-glow, .login-bg-blob, .login-card-wrap, .login-field-in { animation: none; }
   }
 `;
-// `modulo`: el área elegida en la landing ('biomedica' | 'rrhh'). Cambia textos e identidad:
-// el logo de Ingeniería Clínica es solo de Biomédica.
+// `modulo`: el área elegida en la landing ('biomedica' | 'rrhh' | 'ambiental'). Cambia los
+// textos (título, insignia) y oculta "Reportar una falla" (solo tiene sentido en Biomédica).
+// El panel izquierdo (colores, íconos, halo) solo distingue RRHH de "lo demás": Gestión
+// Ambiental reutiliza el mismo tratamiento visual que Biomédica a propósito, por decisión
+// explícita de no crear una identidad gráfica nueva para cada módulo.
 export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, modulo = 'biomedica' }) {
   const esRRHH = modulo === 'rrhh';
+  const tituloModulo = modulo === 'rrhh' ? 'del Talento Humano' : modulo === 'ambiental' ? 'Ambiental' : 'de Equipos Biomédicos';
+  const nombreModulo = modulo === 'rrhh' ? 'GESTIÓN HUMANA' : modulo === 'ambiental' ? 'GESTIÓN AMBIENTAL' : 'CMMS BIOMÉDICA';
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -166,7 +171,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
           <div className="relative">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ color: esRRHH ? '#9A3412' : '#173B6C' }}>BIENVENIDO</p>
             <h1 className="text-2xl font-extrabold tracking-tight mt-1.5 max-w-xs mx-auto leading-snug" style={{ color: esRRHH ? '#7C2D12' : '#173B6C' }}>
-              Sistema Integral para la Gestión {esRRHH ? 'del Talento Humano' : 'de Equipos Biomédicos'}
+              Sistema Integral para la Gestión {tituloModulo}
             </h1>
           </div>
 
@@ -241,7 +246,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 <ArrowLeft size={14} /> Volver al inicio
               </button>
             )}
-            <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{esRRHH ? 'GESTIÓN HUMANA' : 'CMMS BIOMÉDICA'}</div>
+            <div className="text-xl font-bold tracking-wide text-center" style={{ color: esRRHH ? '#C2410C' : '#173B6C' }}>{nombreModulo}</div>
             <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
 
             <form onSubmit={submit} className="space-y-4">
@@ -290,8 +295,8 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               </button>
             </form>
 
-            {/* Reportar falla es del área biomédica (equipos), no de Gestión Humana. */}
-            {!esRRHH && (
+            {/* Reportar falla es del área biomédica (equipos), no de Gestión Humana ni Ambiental. */}
+            {modulo === 'biomedica' && (
               <>
                 <div className="flex items-center gap-2 mt-5 mb-1">
                   <div className="flex-1 h-px bg-slate-200" />

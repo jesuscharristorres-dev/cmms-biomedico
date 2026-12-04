@@ -1,0 +1,187 @@
+// src/ambiental/AmbientalApp.jsx
+// Contenedor del módulo GESTIÓN AMBIENTAL: misma sesión, empresas y roles que Biomédica/RRHH,
+// pero con su propio menú lateral y su propia paleta (verde). No carga ningún dato de
+// Biomédica ni de RRHH: un usuario que solo tiene permiso de Ambiental nunca llama a esas APIs
+// (mismo principio que RRHHApp.jsx).
+
+import { useContext, useState } from 'react';
+import {
+  Leaf, LayoutDashboard, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
+  CalendarClock, FileBarChart, Settings, X, Menu, UserCog, AlertTriangle, Lock,
+} from 'lucide-react';
+import GestionAmbiental from './GestionAmbiental';
+import AuthUserContext from '../context/AuthUserContext.js';
+import { COMPANIES, companyOf } from '../data/empresas.js';
+import { ROLE_LABELS } from '../data/roles.js';
+import { uiTheme } from '../utils/theme.js';
+import { COLOR_AMBIENTAL, COLOR_AMBIENTAL_CLARO } from './formato';
+
+const SECCIONES = [
+  { key: 'inicio', label: 'Inicio', icon: LayoutDashboard },
+  { key: 'documentos', label: 'Documentación ambiental', icon: FolderOpen },
+  { key: 'residuos', label: 'Gestión de residuos', icon: Trash2 },
+  { key: 'gestores', label: 'Gestores ambientales', icon: Building2 },
+  { key: 'manifiestos', label: 'Manifiestos y certificados', icon: Truck },
+  { key: 'auditorias', label: 'Auditorías', icon: ShieldCheck },
+  { key: 'planes', label: 'Planes de mejoramiento', icon: ListChecks },
+  { key: 'actividades', label: 'Actividades ambientales', icon: CalendarClock },
+  { key: 'reportes', label: 'Reportes', icon: FileBarChart },
+  { key: 'configuracion', label: 'Configuración', icon: Settings },
+];
+
+const SIDEBAR_AMBIENTAL = 'linear-gradient(180deg, #F0FDF4 0%, #F7FEF9 100%)';
+const ACTIVO_AMBIENTAL = 'linear-gradient(135deg, #BBF7D0 0%, #DCFCE7 100%)';
+
+function MarcaAmbiental({ size = 36 }) {
+  return (
+    <span className="shrink-0 inline-flex items-center justify-center rounded-xl text-white"
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)` }}>
+      <Leaf size={Math.round(size * 0.5)} />
+    </span>
+  );
+}
+
+function Fondo({ dark }) {
+  const op = dark ? 0.22 : 0.13;
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      <div className="absolute rounded-full" style={{ width: '34rem', height: '34rem', top: '-10rem', right: '-8rem', backgroundColor: COLOR_AMBIENTAL_CLARO, opacity: op, filter: 'blur(95px)' }} />
+      <div className="absolute rounded-full" style={{ width: '30rem', height: '30rem', bottom: '-12rem', left: '-8rem', backgroundColor: '#86EFAC', opacity: op, filter: 'blur(100px)' }} />
+      <div className="absolute rounded-full" style={{ width: '26rem', height: '26rem', top: '30%', left: '42%', backgroundColor: COLOR_AMBIENTAL, opacity: op * 0.6, filter: 'blur(110px)' }} />
+    </div>
+  );
+}
+
+function MenuAmbiental({ t, dark, seccion, onSeccion, onLogout, onCloseMobile }) {
+  const user = useContext(AuthUserContext);
+  return (
+    <>
+      <div className="h-1" style={{ background: `linear-gradient(90deg, ${COLOR_AMBIENTAL} 0%, ${COLOR_AMBIENTAL_CLARO} 100%)` }} />
+      <div className="px-4 py-5 border-b flex items-center justify-between" style={{ borderColor: 'inherit' }}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <MarcaAmbiental />
+          <div className="min-w-0">
+            <div className="text-3xs uppercase tracking-widest truncate" style={{ color: COLOR_AMBIENTAL }}>Plataforma integral</div>
+            <div className="text-sm font-bold mt-0.5 truncate">Gestión Ambiental</div>
+          </div>
+        </div>
+        {onCloseMobile && (
+          <button onClick={onCloseMobile} aria-label="Cerrar menú" className={`flex items-center justify-center w-11 h-11 -mr-2 ${t.muted}`}>
+            <X size={18} />
+          </button>
+        )}
+      </div>
+      <nav className="flex-1 py-3 overflow-y-auto" aria-label="Gestión Ambiental">
+        {SECCIONES.map(m => {
+          const Icon = m.icon;
+          const active = seccion === m.key;
+          return (
+            <button key={m.key} onClick={() => onSeccion(m.key)} aria-current={active ? 'page' : undefined}
+              className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${active ? 'font-semibold' : t.muted}`}
+              style={active
+                ? (dark
+                    ? { background: COLOR_AMBIENTAL_CLARO + '1A', color: COLOR_AMBIENTAL_CLARO, borderRight: `2px solid ${COLOR_AMBIENTAL_CLARO}` }
+                    : { background: ACTIVO_AMBIENTAL, color: COLOR_AMBIENTAL, borderRight: `2px solid ${COLOR_AMBIENTAL}` })
+                : {}}>
+              <Icon size={15} className="shrink-0" /> {m.label}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
+        {user && (
+          <div className="flex items-center gap-2 min-w-0 pb-1">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: COLOR_AMBIENTAL + '1A', color: COLOR_AMBIENTAL }}>
+              <UserCog size={15} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate" title={user.email}>{user.nombre || user.email}</div>
+              <div className={`text-3xs truncate ${t.muted}`}>
+                {ROLE_LABELS[user.role] || user.role}{user.empresa_id ? ` · ${companyOf(user.empresa_id)?.nombre || user.empresa_id}` : ''}
+              </div>
+            </div>
+          </div>
+        )}
+        <button onClick={onLogout} className={`w-full flex items-center justify-center rounded-md min-h-11 text-xs border ${t.border} ${t.muted}`}>
+          Cerrar sesión
+        </button>
+      </div>
+    </>
+  );
+}
+
+// `onSwitchEmpresa`: cambia la empresa ACTIVA de la sesión (usuario con varias empresas);
+// App.jsx vuelve a montar este componente con la empresa nueva.
+export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
+  const dark = false;
+  const t = uiTheme(dark);
+  const isSuper = user.role === 'SUPER_ADMIN';
+  const misEmpresas = isSuper ? null : (user.empresa_ids?.length ? user.empresa_ids : (user.empresa_id ? [user.empresa_id] : []));
+  const [empresa, setEmpresa] = useState(isSuper ? 'TODAS' : user.empresa_id);
+  const [cambiandoEmpresa, setCambiandoEmpresa] = useState(false);
+  const [nav, setNav] = useState({ seccion: 'inicio', n: 0 });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const empresas = COMPANIES.filter(c => c.estado !== 'inactivo' || c.key === empresa);
+  const puedeCambiar = isSuper || misEmpresas.length > 1;
+  const cambiarEmpresa = (k) => {
+    if (isSuper) { setEmpresa(k); return; }
+    if (k === empresa || !misEmpresas.includes(k)) return;
+    setCambiandoEmpresa(true);
+    onSwitchEmpresa(k).catch(() => setCambiandoEmpresa(false));
+  };
+  const irASeccion = (k) => { setNav(v => ({ seccion: k, n: v.n + 1 })); setMobileNavOpen(false); };
+  const empresaLabel = empresa === 'TODAS' ? 'Todas las empresas' : (companyOf(empresa)?.nombre || empresa);
+
+  const menu = (extra) => (
+    <MenuAmbiental t={t} dark={dark} seccion={nav.seccion} onSeccion={irASeccion}
+      onLogout={onLogout} {...extra} />
+  );
+
+  return (
+    <div className={`flex flex-col min-h-dvh font-sans ${t.bg} ${t.text}`} style={{ fontFamily: "'IBM Plex Sans', sans-serif" }}>
+      {entorno && entorno !== 'production' && (
+        <div className="shrink-0 flex items-center justify-center gap-2 py-1.5 text-2xs font-semibold text-white" style={{ background: '#7C3AED' }}>
+          <AlertTriangle size={12} /> Entorno de pruebas ({entorno}) — los datos de aquí NO son los de producción
+        </div>
+      )}
+      {readOnly && (
+        <div className="shrink-0 flex items-center justify-center gap-2 py-1.5 text-2xs font-semibold text-white" style={{ background: '#B45309' }}>
+          <Lock size={12} /> Usuario de solo lectura — no se pueden guardar cambios
+        </div>
+      )}
+      {/* BARRA SUPERIOR MÓVIL */}
+      <div className={`lg:hidden shrink-0 flex items-center justify-between px-2 border-b ${t.panel} ${t.border}`} style={{ minHeight: 52 }}>
+        <button onClick={() => setMobileNavOpen(true)} aria-label="Abrir menú" className={`flex items-center justify-center w-11 h-11 rounded-md ${t.muted}`}>
+          <Menu size={20} />
+        </button>
+        <div className="flex items-center gap-2 text-sm font-bold"><MarcaAmbiental size={26} /> Gestión Ambiental</div>
+        <div className="w-11 h-11" aria-hidden="true" />
+      </div>
+
+      <div className="flex flex-1 min-h-0 relative">
+        {mobileNavOpen && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />}
+
+        <div className={`hidden lg:flex lg:w-56 lg:shrink-0 border-r flex-col ${t.panel} ${t.border}`} style={!dark ? { background: SIDEBAR_AMBIENTAL } : undefined}>
+          {menu()}
+        </div>
+        <div className={`lg:hidden fixed inset-y-0 left-0 z-50 w-64 border-r flex flex-col ${t.panel} ${t.border}`}
+          style={{
+            transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 300ms cubic-bezier(0.23,1,0.32,1)',
+            ...(!dark ? { background: SIDEBAR_AMBIENTAL } : {}),
+          }}>
+          {menu({ onCloseMobile: () => setMobileNavOpen(false) })}
+        </div>
+
+        <div className="flex-1 relative overflow-hidden">
+          <Fondo dark={dark} />
+          <div className="absolute inset-0 overflow-y-auto p-4 sm:p-6">
+            <GestionAmbiental t={t} readOnly={readOnly} empresaLabel={empresaLabel} empresa={empresa} empresas={empresas}
+              onCambiarEmpresa={puedeCambiar ? cambiarEmpresa : undefined} permitirTodas={isSuper} cambiandoEmpresa={cambiandoEmpresa}
+              seccion={nav.seccion} onSeccion={(k) => setNav(v => ({ ...v, seccion: k }))} navegacion={nav.n} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

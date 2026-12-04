@@ -1,0 +1,740 @@
+// src/ambiental/GestionAmbiental.jsx
+// Módulo GESTIÓN AMBIENTAL de la Plataforma Integral de Gestión: documentación (15
+// categorías), residuos, gestores, manifiestos/certificados, auditorías/hallazgos/planes de
+// acción, actividades periódicas y reportes. Toda la lectura/escritura pasa por
+// ambientalService.js → api/ambiental.js, que aplica el permiso del módulo y el aislamiento
+// por empresa. Se monta dentro de AmbientalApp (misma sesión/empresas/tema que Biomédica/RRHH).
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
+  AlertTriangle, FileWarning, FileX2, FileClock, Plus, ChevronLeft,
+  ExternalLink, Upload, History, Archive, Check, Download,
+} from 'lucide-react';
+import * as amb from './ambientalService';
+import {
+  COLOR_AMBIENTAL, ESTADO_DOCUMENTO, ESTADO_CATEGORIA, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
+  ESTADO_PLAN, ESTADO_ACTIVIDAD, NIVEL_ALERTA, TIPO_ACTIVIDAD_LABEL, UNIDADES_RESIDUO,
+  CLASIFICACIONES_HALLAZGO, ESTADOS_HALLAZGO, TIPOS_ACTIVIDAD, fmtFecha, leerArchivoComoBase64,
+} from './formato';
+import { Aviso, Boton, Card, EstadoPill, FormularioModal, Modal, Pill, Tabla } from './ui';
+
+// Carga asíncrona con recarga por dependencias. Devuelve { datos, error, recargar }.
+// `recargar()` fuerza un refetch (tras crear/editar algo) sin depender de que `deps` cambie.
+function useDatos(cargar, deps) {
+  const [estado, setEstado] = useState({ datos: null, error: '' });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    cargar()
+      .then(d => { if (vivo) setEstado({ datos: d, error: '' }); })
+      .catch(err => { if (vivo) setEstado({ datos: null, error: err.message || 'No se pudo cargar la información.' }); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, tick]);
+  return { ...estado, recargar: () => setTick(v => v + 1) };
+}
+
+function ErrorCarga({ t, mensaje }) {
+  return <div className={`py-16 text-center text-sm text-red-500 ${t.muted}`}>{mensaje}</div>;
+}
+function Cargando({ t, texto = 'Cargando…' }) {
+  return <div className={`py-20 text-center text-sm ${t.muted}`}>{texto}</div>;
+}
+
+function Kpi({ t, label, valor, sub, color, icono: Icono }) {
+  return (
+    <div className={`rounded-2xl border p-4 relative overflow-hidden ${t.panel} ${t.border}`}>
+      <div className="absolute top-0 left-0 w-full h-[3px]" style={{ background: color }} />
+      <div className="flex items-start justify-between gap-2">
+        <div className={`text-3xs uppercase tracking-wide font-semibold ${t.muted}`}>{label}</div>
+        <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: color + '1A', color }}><Icono size={16} /></span>
+      </div>
+      <div className="text-3xl font-bold font-mono mt-1" style={{ color }}>{valor}</div>
+      {sub && <div className={`text-2xs mt-1 ${t.muted}`}>{sub}</div>}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* INICIO — tablero de Gestión Ambiental                              */
+/* ---------------------------------------------------------------- */
+function InicioAmbiental({ t, empresa }) {
+  const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa), [empresa]);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!resumen) return <Cargando t={t} texto="Cargando indicadores…" />;
+  const d = resumen.indicadoresDocumentales;
+  const o = resumen.indicadoresOperativos;
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Documentos</div>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <Kpi t={t} label="Documentos totales" valor={d.total} color={COLOR_AMBIENTAL} icono={FolderOpen} />
+          <Kpi t={t} label="Vigentes" valor={d.vigentes} color="#16A34A" icono={Check} />
+          <Kpi t={t} label="Por vencer" valor={d.porVencer} sub="≤ 30 días" color="#D97706" icono={FileClock} />
+          <Kpi t={t} label="Vencidos" valor={d.vencidos} color="#DC2626" icono={FileX2} />
+          <Kpi t={t} label="Categorías incompletas" valor={d.categoriasIncompletas} sub="De 15 categorías" color="#DC2626" icono={FileWarning} />
+        </div>
+      </div>
+      <div>
+        <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Operación</div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Kpi t={t} label="Registros de residuos" valor={o.registrosResiduos} color="#0D9488" icono={Trash2} />
+          <Kpi t={t} label="Manifiestos" valor={o.manifiestosRegistrados} sub={`${o.certificadosRegistrados} con certificado`} color="#2563EB" icono={Truck} />
+          <Kpi t={t} label="Auditorías realizadas" valor={o.auditoriasRealizadas} color="#7C3AED" icono={ShieldCheck} />
+          <Kpi t={t} label="Hallazgos abiertos" valor={o.hallazgosAbiertos} sub={`${o.planesPendientes} planes pendientes`} color="#DC2626" icono={ListChecks} />
+        </div>
+      </div>
+      <Card t={t} titulo="Alertas de vencimiento" icono={AlertTriangle} color="#DC2626">
+        {resumen.alertas.length === 0 ? (
+          <p className={`text-xs ${t.muted}`}>Sin alertas de vencimiento próximas.</p>
+        ) : (
+          <ul className={`divide-y ${t.border}`}>
+            {resumen.alertas.map((a, i) => (
+              <li key={i} className="flex items-center gap-3 py-2">
+                <Pill color={NIVEL_ALERTA[a.nivel]?.color || '#DC2626'}>{NIVEL_ALERTA[a.nivel]?.label || a.nivel}</Pill>
+                <span className="text-xs flex-1 min-w-0 truncate">{a.texto}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* DOCUMENTOS — las 15 categorías (carpetas) → documentos de cada una */
+/* ---------------------------------------------------------------- */
+function TarjetaCategoria({ t, cat, onAbrir }) {
+  const estado = ESTADO_CATEGORIA[cat.estadoGeneral] || { label: cat.estadoGeneral, color: '#64748B' };
+  return (
+    <button onClick={onAbrir} className={`text-left rounded-2xl border p-4 transition hover:shadow-lg hover:-translate-y-0.5 ${t.panel} ${t.border}`}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: COLOR_AMBIENTAL + '1A', color: COLOR_AMBIENTAL }}><FolderOpen size={17} /></span>
+        <EstadoPill mapa={ESTADO_CATEGORIA} valor={cat.estadoGeneral} />
+      </div>
+      <div className={`text-3xs font-mono mt-2 ${t.muted}`}>{cat.codigo}</div>
+      <div className="text-sm font-bold mt-0.5 leading-snug">{cat.nombre}</div>
+      <p className={`text-2xs mt-1 leading-snug line-clamp-2 ${t.muted}`}>{cat.descripcion}</p>
+      <div className={`flex items-center justify-between mt-3 pt-2 border-t text-2xs ${t.border} ${t.muted}`}>
+        <span>{cat.totalDocumentos} documento{cat.totalDocumentos !== 1 ? 's' : ''}</span>
+        <span>{cat.ultimaActualizacion ? fmtFecha(cat.ultimaActualizacion.slice(0, 10)) : '—'}</span>
+      </div>
+      <div style={{ color: estado.color }} className="sr-only">{estado.label}</div>
+    </button>
+  );
+}
+
+function DetalleDocumento({ t, doc, onClose, onGuardado, readOnly, notificar }) {
+  const [subiendo, setSubiendo] = useState(false);
+  const [errorArchivo, setErrorArchivo] = useState('');
+  const subirNuevo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) { setErrorArchivo('El archivo supera los 4 MB admitidos.'); return; }
+    setSubiendo(true); setErrorArchivo('');
+    try {
+      const archivo = await leerArchivoComoBase64(file);
+      await amb.reemplazarArchivoDocumento(doc.id, archivo);
+      notificar('Documento subido a SharePoint correctamente.');
+      onGuardado();
+    } catch (err) {
+      setErrorArchivo(err.message || 'No se pudo subir el archivo a SharePoint.');
+    } finally { setSubiendo(false); }
+  };
+  return (
+    <Modal t={t} titulo={doc.nombre} subtitulo={`Versión ${doc.version} · ${doc.codigo || 'sin código'}`} onClose={onClose} ancho="max-w-2xl" pie={
+      <Boton onClick={onClose}>Cerrar</Boton>
+    }>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <EstadoPill mapa={ESTADO_DOCUMENTO} valor={doc.estado} />
+          {doc.responsable && <span className={`text-2xs ${t.muted}`}>Responsable: {doc.responsable}</span>}
+        </div>
+        {doc.descripcion && <p className="text-xs">{doc.descripcion}</p>}
+        <div className="grid grid-cols-2 gap-3 text-2xs">
+          <div><span className={t.muted}>Fecha de elaboración:</span> {fmtFecha(doc.fechaElaboracion)}</div>
+          <div><span className={t.muted}>Fecha de aprobación:</span> {fmtFecha(doc.fechaAprobacion)}</div>
+          <div><span className={t.muted}>Fecha de vencimiento:</span> {fmtFecha(doc.fechaVencimiento)}</div>
+          <div><span className={t.muted}>Última actualización:</span> {fmtFecha(doc.updated_at?.slice(0, 10))}</div>
+        </div>
+        {doc.observaciones && <p className={`text-2xs italic ${t.muted}`}>{doc.observaciones}</p>}
+
+        <div className={`rounded-xl border p-3 ${t.border}`}>
+          <div className="text-2xs font-semibold mb-2">Archivo en SharePoint</div>
+          {doc.archivo ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs truncate">{doc.archivo.nombre}</span>
+              <a href={doc.archivo.webUrl} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: COLOR_AMBIENTAL }}>
+                <ExternalLink size={12} /> Abrir en SharePoint
+              </a>
+            </div>
+          ) : (
+            <p className={`text-xs ${t.muted}`}>Sin archivo cargado todavía.</p>
+          )}
+          {!readOnly && (
+            <label className={`mt-2 flex items-center gap-2 rounded-lg border border-dashed px-3 min-h-10 cursor-pointer ${t.input}`}>
+              <Upload size={14} className={t.muted} />
+              <span className="text-xs">{subiendo ? 'Subiendo a SharePoint…' : doc.archivo ? 'Reemplazar archivo (nueva versión)' : 'Subir archivo'}</span>
+              <input type="file" className="hidden" disabled={subiendo} accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={subirNuevo} />
+            </label>
+          )}
+          {errorArchivo && <p className="text-3xs text-red-500 mt-1">{errorArchivo}</p>}
+        </div>
+
+        {doc.versiones?.length > 0 && (
+          <div>
+            <div className="text-2xs font-semibold mb-1 flex items-center gap-1.5"><History size={13} /> Versiones anteriores</div>
+            <ul className="space-y-1">
+              {[...doc.versiones].reverse().map((v, i) => (
+                <li key={i} className="flex items-center justify-between text-2xs">
+                  <span>Versión {v.numero} — {fmtFecha(v.fecha?.slice(0, 10))} ({v.usuario})</span>
+                  {v.archivo?.webUrl && <a href={v.archivo.webUrl} target="_blank" rel="noopener noreferrer" style={{ color: COLOR_AMBIENTAL }}><ExternalLink size={12} /></a>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!readOnly && !doc.archivado && (
+          <Boton pequeno icono={Archive} onClick={async () => { await amb.archivarDocumento(doc.id); notificar('Documento archivado.'); onGuardado(); onClose(); }}>
+            Archivar documento
+          </Boton>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function DocumentosAmbiental({ t, empresa, readOnly, notificar }) {
+  const [categoriaAbierta, setCategoriaAbierta] = useState(null);
+  const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategorias(empresa), [empresa]);
+  const { datos: documentos, recargar: recargarDocs } = useDatos(
+    () => (categoriaAbierta ? amb.listarDocumentos(empresa, categoriaAbierta.id) : Promise.resolve([])),
+    [empresa, categoriaAbierta?.id],
+  );
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [verDoc, setVerDoc] = useState(null);
+
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!categorias) return <Cargando t={t} />;
+
+  const recargarTodo = () => { recargar(); recargarDocs(); };
+
+  if (!categoriaAbierta) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {categorias.map(cat => <TarjetaCategoria key={cat.id} t={t} cat={cat} onAbrir={() => setCategoriaAbierta(cat)} />)}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <button onClick={() => setCategoriaAbierta(null)} className={`inline-flex items-center gap-1 text-xs font-semibold ${t.muted}`}>
+          <ChevronLeft size={15} /> Todas las categorías
+        </button>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo documento</Boton>}
+      </div>
+      <div>
+        <h2 className="text-lg font-bold">{categoriaAbierta.nombre}</h2>
+        <p className={`text-xs ${t.muted}`}>{categoriaAbierta.codigo} · {categoriaAbierta.descripcion}</p>
+      </div>
+      <Tabla t={t} vacio="Sin documentos en esta categoría todavía." filas={documentos || []} onFila={d => setVerDoc(d)} columnas={[
+        { key: 'nombre', label: 'Nombre', render: d => <span className="font-semibold">{d.nombre}</span> },
+        { key: 'responsable', label: 'Responsable' },
+        { key: 'version', label: 'Versión', render: d => `v${d.version}` },
+        { key: 'fechaVencimiento', label: 'Vencimiento', render: d => fmtFecha(d.fechaVencimiento) },
+        { key: 'estado', label: 'Estado', render: d => <EstadoPill mapa={ESTADO_DOCUMENTO} valor={d.estado} /> },
+      ]} />
+      {verDoc && <DetalleDocumento t={t} doc={verDoc} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargarTodo} />}
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Nuevo documento" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+          onClose={() => setFormAbierto(false)}
+          nota="El documento se crea sin archivo; súbelo después desde su ficha (se guarda directamente en SharePoint)."
+          campos={[
+            { name: 'nombre', label: 'Nombre del documento', required: true },
+            { name: 'codigo', label: 'Código documental' },
+            { name: 'responsable', label: 'Responsable' },
+            { name: 'fechaElaboracion', label: 'Fecha de elaboración', type: 'date' },
+            { name: 'fechaAprobacion', label: 'Fecha de aprobación', type: 'date' },
+            { name: 'fechaVencimiento', label: 'Fecha de vencimiento', type: 'date' },
+            { name: 'descripcion', label: 'Descripción', type: 'textarea', full: true },
+            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.crearDocumento(empresa, { ...datos, categoria: categoriaAbierta.id }); notificar('Documento creado.'); recargarTodo(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* RESIDUOS                                                          */
+/* ---------------------------------------------------------------- */
+function ResiduosAmbiental({ t, empresa, readOnly, notificar }) {
+  const { datos: residuos, error, recargar } = useDatos(() => amb.listarResiduos(empresa), [empresa]);
+  const [formAbierto, setFormAbierto] = useState(false);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!residuos) return <Cargando t={t} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Gestión de residuos</h2>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Registrar residuo</Boton>}
+      </div>
+      <Tabla t={t} vacio="Sin registros de residuos todavía." filas={residuos} columnas={[
+        { key: 'fecha', label: 'Fecha', render: r => fmtFecha(r.fecha) },
+        { key: 'area', label: 'Área generadora' },
+        { key: 'tipoResiduo', label: 'Tipo de residuo' },
+        { key: 'cantidad', label: 'Cantidad', render: r => `${r.cantidad ?? '—'} ${r.unidad || ''}` },
+        { key: 'esRH1', label: 'RH1', render: r => r.esRH1 ? <Pill color="#2563EB">RH1</Pill> : '—' },
+        { key: 'responsable', label: 'Responsable' },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Registrar residuo" color={COLOR_AMBIENTAL} textoGuardar="Registrar"
+          onClose={() => setFormAbierto(false)}
+          campos={[
+            { name: 'fecha', label: 'Fecha', type: 'date', required: true },
+            { name: 'area', label: 'Área generadora', required: true },
+            { name: 'tipoResiduo', label: 'Tipo de residuo', required: true },
+            { name: 'cantidad', label: 'Cantidad', type: 'number' },
+            { name: 'unidad', label: 'Unidad', type: 'select', options: UNIDADES_RESIDUO, required: true },
+            { name: 'responsable', label: 'Responsable' },
+            { name: 'esRH1', label: 'Registro RH1', type: 'checkbox', placeholder: 'Este registro corresponde al formato RH1' },
+            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.crearResiduo(empresa, datos); notificar('Residuo registrado.'); recargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* GESTORES AMBIENTALES                                              */
+/* ---------------------------------------------------------------- */
+function GestoresAmbiental({ t, empresa, readOnly, notificar }) {
+  const { datos: gestores, error, recargar } = useDatos(() => amb.listarGestores(empresa), [empresa]);
+  const [formAbierto, setFormAbierto] = useState(false);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!gestores) return <Cargando t={t} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Gestores ambientales</h2>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo gestor</Boton>}
+      </div>
+      <Tabla t={t} vacio="Sin gestores registrados todavía." filas={gestores} columnas={[
+        { key: 'razonSocial', label: 'Razón social', render: g => <span className="font-semibold">{g.razonSocial}</span> },
+        { key: 'nit', label: 'NIT' },
+        { key: 'contacto', label: 'Contacto' },
+        { key: 'telefono', label: 'Teléfono' },
+        { key: 'estado', label: 'Estado', render: g => <Pill color={g.estado === 'activo' ? '#16A34A' : '#64748B'}>{g.estado === 'activo' ? 'Activo' : 'Inactivo'}</Pill> },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Nuevo gestor ambiental" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+          onClose={() => setFormAbierto(false)}
+          campos={[
+            { name: 'razonSocial', label: 'Razón social', required: true },
+            { name: 'nit', label: 'NIT', required: true },
+            { name: 'representante', label: 'Representante legal' },
+            { name: 'contacto', label: 'Persona de contacto' },
+            { name: 'correo', label: 'Correo', type: 'email' },
+            { name: 'telefono', label: 'Teléfono' },
+            { name: 'direccion', label: 'Dirección', full: true },
+            { name: 'servicios', label: 'Servicios prestados', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.crearGestor(empresa, datos); notificar('Gestor creado.'); recargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* MANIFIESTOS + CERTIFICADOS                                        */
+/* ---------------------------------------------------------------- */
+function ManifiestosAmbiental({ t, empresa, readOnly, notificar }) {
+  const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa), [empresa]);
+  const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [certificarId, setCertificarId] = useState(null);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!manifiestos) return <Cargando t={t} />;
+  const nombreGestor = (id) => gestores?.find(g => g.id === id)?.razonSocial || id;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Manifiestos y certificados de disposición final</h2>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)} disabled={!gestores?.length}>Nuevo manifiesto</Boton>}
+      </div>
+      {!gestores?.length && <p className={`text-xs ${t.muted}`}>Registra primero un gestor ambiental para poder crear manifiestos.</p>}
+      <Tabla t={t} vacio="Sin manifiestos registrados todavía." filas={manifiestos} columnas={[
+        { key: 'numeroManifiesto', label: 'N° manifiesto', render: m => <span className="font-semibold">{m.numeroManifiesto}</span> },
+        { key: 'gestorId', label: 'Gestor', render: m => nombreGestor(m.gestorId) },
+        { key: 'fechaRecoleccion', label: 'Recolección', render: m => fmtFecha(m.fechaRecoleccion) },
+        { key: 'tipoResiduo', label: 'Residuo', render: m => `${m.tipoResiduo} (${m.cantidad ?? '—'} ${m.unidad})` },
+        { key: 'certificado', label: 'Certificado', render: m => m.certificado
+          ? <Pill color="#16A34A">N° {m.certificado.numero}</Pill>
+          : (!readOnly && <button onClick={(e) => { e.stopPropagation(); setCertificarId(m.id); }} className="text-2xs font-semibold underline" style={{ color: COLOR_AMBIENTAL }}>Vincular certificado</button>) },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Nuevo manifiesto" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+          onClose={() => setFormAbierto(false)}
+          campos={[
+            { name: 'numeroManifiesto', label: 'Número de manifiesto', required: true },
+            { name: 'gestorId', label: 'Gestor ambiental', type: 'select', required: true, options: (gestores || []).map(g => ({ value: g.id, label: g.razonSocial })) },
+            { name: 'fechaRecoleccion', label: 'Fecha de recolección', type: 'date', required: true },
+            { name: 'tipoResiduo', label: 'Tipo de residuo', required: true },
+            { name: 'cantidad', label: 'Cantidad', type: 'number' },
+            { name: 'unidad', label: 'Unidad', type: 'select', options: UNIDADES_RESIDUO, required: true },
+            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.crearManifiesto(empresa, datos); notificar('Manifiesto creado.'); recargar(); }}
+        />
+      )}
+      {certificarId && (
+        <FormularioModal t={t} titulo="Vincular certificado de disposición final" color={COLOR_AMBIENTAL} textoGuardar="Vincular"
+          onClose={() => setCertificarId(null)}
+          campos={[
+            { name: 'numero', label: 'Número de certificado', required: true },
+            { name: 'fechaDisposicion', label: 'Fecha de disposición', type: 'date', required: true },
+            { name: 'archivo', label: 'Certificado (PDF)', type: 'archivo' },
+          ]}
+          onGuardar={async (datos) => { await amb.vincularCertificado(certificarId, datos); notificar('Certificado vinculado.'); recargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* AUDITORÍAS, HALLAZGOS Y PLANES DE ACCIÓN                          */
+/* ---------------------------------------------------------------- */
+function DetalleAuditoria({ t, auditoria, readOnly, notificar, onClose, onGuardado }) {
+  const [formHallazgo, setFormHallazgo] = useState(false);
+  const [editarHallazgo, setEditarHallazgo] = useState(null);
+  return (
+    <Modal t={t} titulo={`Auditoría — ${fmtFecha(auditoria.fecha)}`} subtitulo={auditoria.alcance} onClose={onClose} ancho="max-w-3xl" pie={<Boton onClick={onClose}>Cerrar</Boton>}>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="text-xs"><span className={t.muted}>Auditores:</span> {auditoria.auditores.join(', ') || '—'}</div>
+          {!readOnly && <Boton pequeno icono={Plus} onClick={() => setFormHallazgo(true)}>Agregar hallazgo</Boton>}
+        </div>
+        <Tabla t={t} vacio="Sin hallazgos registrados." filas={auditoria.hallazgos} onFila={!readOnly ? (h => setEditarHallazgo(h)) : undefined} columnas={[
+          { key: 'descripcion', label: 'Hallazgo', render: h => <span className="font-semibold">{h.descripcion}</span> },
+          { key: 'clasificacion', label: 'Clasificación', render: h => <EstadoPill mapa={CLASIFICACION_HALLAZGO} valor={h.clasificacion} /> },
+          { key: 'responsable', label: 'Responsable' },
+          { key: 'estado', label: 'Estado', render: h => <EstadoPill mapa={ESTADO_HALLAZGO} valor={h.estado} /> },
+          { key: 'plan', label: 'Plan de acción', render: h => h.planAccion ? <EstadoPill mapa={ESTADO_PLAN} valor={h.planAccion.estado} /> : '—' },
+        ]} />
+      </div>
+      {formHallazgo && (
+        <FormularioModal t={t} titulo="Agregar hallazgo" color={COLOR_AMBIENTAL} textoGuardar="Agregar"
+          onClose={() => setFormHallazgo(false)}
+          campos={[
+            { name: 'descripcion', label: 'Descripción del hallazgo', type: 'textarea', required: true, full: true },
+            { name: 'clasificacion', label: 'Clasificación', type: 'select', required: true, options: CLASIFICACIONES_HALLAZGO.map(c => ({ value: c, label: CLASIFICACION_HALLAZGO[c].label })) },
+            { name: 'responsable', label: 'Responsable', required: true },
+            { name: 'fechaCompromiso', label: 'Fecha de compromiso', type: 'date' },
+            { name: 'evidencia', label: 'Evidencia (opcional)', type: 'archivo' },
+          ]}
+          onGuardar={async (datos) => { await amb.agregarHallazgo(auditoria.id, datos); notificar('Hallazgo agregado.'); onGuardado(); }}
+        />
+      )}
+      {editarHallazgo && (
+        <FormularioModal t={t} titulo="Actualizar hallazgo" color={COLOR_AMBIENTAL} textoGuardar="Guardar"
+          onClose={() => setEditarHallazgo(null)}
+          inicial={{
+            estado: editarHallazgo.estado,
+            planDescripcion: editarHallazgo.planAccion?.descripcion || '',
+            planResponsable: editarHallazgo.planAccion?.responsable || '',
+            planFecha: editarHallazgo.planAccion?.fecha || '',
+            planEstado: editarHallazgo.planAccion?.estado || 'pendiente',
+          }}
+          campos={[
+            { name: 'estado', label: 'Estado del hallazgo', type: 'select', required: true, options: ESTADOS_HALLAZGO.map(e => ({ value: e, label: ESTADO_HALLAZGO[e].label })) },
+            { name: 'planDescripcion', label: 'Plan de acción — descripción', type: 'textarea', full: true },
+            { name: 'planResponsable', label: 'Plan de acción — responsable' },
+            { name: 'planFecha', label: 'Plan de acción — fecha', type: 'date' },
+            { name: 'planEstado', label: 'Plan de acción — estado', type: 'select', options: Object.keys(ESTADO_PLAN).map(e => ({ value: e, label: ESTADO_PLAN[e].label })) },
+          ]}
+          onGuardar={async (v) => {
+            const planAccion = v.planDescripcion ? { descripcion: v.planDescripcion, responsable: v.planResponsable, fecha: v.planFecha, estado: v.planEstado } : null;
+            await amb.actualizarHallazgo(auditoria.id, editarHallazgo.id, { estado: v.estado, planAccion });
+            notificar('Hallazgo actualizado.'); onGuardado();
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function AuditoriasAmbiental({ t, empresa, readOnly, notificar }) {
+  const { datos: auditorias, error, recargar } = useDatos(() => amb.listarAuditorias(empresa), [empresa]);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [verId, setVerId] = useState(null);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!auditorias) return <Cargando t={t} />;
+  const abierta = auditorias.find(a => a.id === verId);
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Auditorías ambientales</h2>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nueva auditoría</Boton>}
+      </div>
+      <Tabla t={t} vacio="Sin auditorías registradas todavía." filas={auditorias} onFila={a => setVerId(a.id)} columnas={[
+        { key: 'fecha', label: 'Fecha', render: a => fmtFecha(a.fecha) },
+        { key: 'alcance', label: 'Alcance' },
+        { key: 'auditores', label: 'Auditores', render: a => a.auditores.join(', ') || '—' },
+        { key: 'hallazgos', label: 'Hallazgos', render: a => `${a.hallazgos.length} (${a.hallazgos.filter(h => h.estado !== 'cerrado').length} abiertos)` },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Nueva auditoría" color={COLOR_AMBIENTAL} textoGuardar="Crear"
+          onClose={() => setFormAbierto(false)}
+          campos={[
+            { name: 'fecha', label: 'Fecha', type: 'date', required: true },
+            { name: 'alcance', label: 'Alcance', required: true, full: true },
+            { name: 'criterios', label: 'Criterios de evaluación', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => {
+            const auditores = (datos.auditores || '').split(',').map(a => a.trim()).filter(Boolean);
+            await amb.crearAuditoria(empresa, { ...datos, auditores }); notificar('Auditoría creada.'); recargar();
+          }}
+        />
+      )}
+      {abierta && <DetalleAuditoria t={t} auditoria={abierta} readOnly={readOnly} notificar={notificar} onClose={() => setVerId(null)} onGuardado={recargar} />}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* PLANES DE MEJORAMIENTO — vista derivada de los hallazgos con plan  */
+/* ---------------------------------------------------------------- */
+function PlanesAmbiental({ t, empresa }) {
+  const { datos: auditorias, error } = useDatos(() => amb.listarAuditorias(empresa), [empresa]);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!auditorias) return <Cargando t={t} />;
+  const planes = auditorias.flatMap(a => a.hallazgos.filter(h => h.planAccion).map(h => ({ ...h.planAccion, hallazgo: h.descripcion, auditoriaFecha: a.fecha, id: h.id })));
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-bold">Planes de mejoramiento</h2>
+      <p className={`text-xs ${t.muted}`}>Planes de acción asociados a hallazgos de auditoría. Se gestionan desde el detalle de cada auditoría.</p>
+      <Tabla t={t} vacio="Sin planes de mejoramiento registrados." filas={planes} columnas={[
+        { key: 'hallazgo', label: 'Hallazgo', render: p => <span className="font-semibold">{p.hallazgo}</span> },
+        { key: 'descripcion', label: 'Acción' },
+        { key: 'responsable', label: 'Responsable' },
+        { key: 'fecha', label: 'Fecha compromiso', render: p => fmtFecha(p.fecha) },
+        { key: 'estado', label: 'Estado', render: p => <EstadoPill mapa={ESTADO_PLAN} valor={p.estado} /> },
+      ]} />
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* ACTIVIDADES PERIÓDICAS                                            */
+/* ---------------------------------------------------------------- */
+function ActividadesAmbiental({ t, empresa, readOnly, notificar }) {
+  const { datos: actividades, error, recargar } = useDatos(() => amb.listarActividades(empresa), [empresa]);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [ejecutarId, setEjecutarId] = useState(null);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!actividades) return <Cargando t={t} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Actividades ambientales periódicas</h2>
+        {!readOnly && <Boton icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Programar actividad</Boton>}
+      </div>
+      <Tabla t={t} vacio="Sin actividades programadas todavía." filas={actividades} columnas={[
+        { key: 'tipo', label: 'Tipo', render: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo },
+        { key: 'frecuencia', label: 'Frecuencia' },
+        { key: 'responsable', label: 'Responsable' },
+        { key: 'fechaPrevista', label: 'Fecha prevista', render: a => fmtFecha(a.fechaPrevista) },
+        { key: 'estado', label: 'Estado', render: a => <EstadoPill mapa={ESTADO_ACTIVIDAD} valor={a.estado} /> },
+        { key: 'accion', label: '', render: a => !readOnly && a.estado === 'programada' && (
+          <button onClick={(e) => { e.stopPropagation(); setEjecutarId(a.id); }} className="text-2xs font-semibold underline" style={{ color: COLOR_AMBIENTAL }}>Registrar ejecución</button>
+        ) },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo="Programar actividad" color={COLOR_AMBIENTAL} textoGuardar="Programar"
+          onClose={() => setFormAbierto(false)}
+          campos={[
+            { name: 'tipo', label: 'Tipo de actividad', type: 'select', required: true, options: TIPOS_ACTIVIDAD.map(t2 => ({ value: t2, label: TIPO_ACTIVIDAD_LABEL[t2] })) },
+            { name: 'frecuencia', label: 'Frecuencia', placeholder: 'Ej. Mensual, trimestral...' },
+            { name: 'responsable', label: 'Responsable' },
+            { name: 'fechaPrevista', label: 'Fecha prevista', type: 'date', required: true },
+            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.crearActividad(empresa, datos); notificar('Actividad programada.'); recargar(); }}
+        />
+      )}
+      {ejecutarId && (
+        <FormularioModal t={t} titulo="Registrar ejecución" color={COLOR_AMBIENTAL} textoGuardar="Registrar"
+          onClose={() => setEjecutarId(null)}
+          campos={[
+            { name: 'fechaEjecucion', label: 'Fecha de ejecución', type: 'date', required: true },
+            { name: 'evidencia', label: 'Evidencia (opcional)', type: 'archivo' },
+            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+          ]}
+          onGuardar={async (datos) => { await amb.registrarEjecucionActividad(ejecutarId, datos); notificar('Ejecución registrada.'); recargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* REPORTES — exportación a Excel de cada colección                 */
+/* ---------------------------------------------------------------- */
+function ReportesAmbiental({ t, empresa, notificar }) {
+  const [exportando, setExportando] = useState(null);
+  const exportar = async (nombre, cargar, columnas) => {
+    setExportando(nombre);
+    try {
+      const datos = await cargar();
+      const { default: writeXlsxFile } = await import('write-excel-file/browser');
+      const filas = [
+        columnas.map(c => ({ value: c.label, fontWeight: 'bold' })),
+        ...datos.map(d => columnas.map(c => ({ value: c.get(d) ?? '' }))),
+      ];
+      await writeXlsxFile(filas, { sheet: nombre }).toFile(`${nombre}.xlsx`);
+      notificar(`Reporte "${nombre}" exportado.`);
+    } catch (err) {
+      notificar(err.message || 'No se pudo generar el reporte.');
+    } finally { setExportando(null); }
+  };
+  const reportes = [
+    { key: 'documentos', label: 'Documentos por categoría y estado', cargar: () => amb.listarDocumentos(empresa), columnas: [
+      { label: 'Categoría', get: d => d.categoria }, { label: 'Nombre', get: d => d.nombre }, { label: 'Estado', get: d => d.estado },
+      { label: 'Responsable', get: d => d.responsable }, { label: 'Vencimiento', get: d => d.fechaVencimiento },
+    ] },
+    { key: 'residuos', label: 'Generación de residuos', cargar: () => amb.listarResiduos(empresa), columnas: [
+      { label: 'Fecha', get: r => r.fecha }, { label: 'Área', get: r => r.area }, { label: 'Tipo', get: r => r.tipoResiduo },
+      { label: 'Cantidad', get: r => r.cantidad }, { label: 'Unidad', get: r => r.unidad }, { label: 'RH1', get: r => r.esRH1 ? 'Sí' : 'No' },
+    ] },
+    { key: 'manifiestos', label: 'Manifiestos y certificados', cargar: () => amb.listarManifiestos(empresa), columnas: [
+      { label: 'N° manifiesto', get: m => m.numeroManifiesto }, { label: 'Fecha recolección', get: m => m.fechaRecoleccion },
+      { label: 'Residuo', get: m => m.tipoResiduo }, { label: 'Certificado', get: m => m.certificado?.numero || '' },
+    ] },
+    { key: 'auditorias', label: 'Auditorías y hallazgos', cargar: () => amb.listarAuditorias(empresa), columnas: [
+      { label: 'Fecha', get: a => a.fecha }, { label: 'Alcance', get: a => a.alcance }, { label: 'Hallazgos', get: a => a.hallazgos.length },
+      { label: 'Abiertos', get: a => a.hallazgos.filter(h => h.estado !== 'cerrado').length },
+    ] },
+    { key: 'actividades', label: 'Actividades ambientales', cargar: () => amb.listarActividades(empresa), columnas: [
+      { label: 'Tipo', get: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo }, { label: 'Fecha prevista', get: a => a.fechaPrevista }, { label: 'Estado', get: a => a.estado },
+    ] },
+  ];
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-bold">Reportes</h2>
+      <p className={`text-xs ${t.muted}`}>Exporta la información real almacenada (respeta el aislamiento por empresa).</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {reportes.map(r => (
+          <Card key={r.key} t={t}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">{r.label}</span>
+              <Boton pequeno icono={Download} disabled={exportando === r.key} onClick={() => exportar(r.key, r.cargar, r.columnas)}>
+                {exportando === r.key ? 'Generando…' : 'Exportar'}
+              </Boton>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* CONFIGURACIÓN — estado de la integración con SharePoint            */
+/* ---------------------------------------------------------------- */
+function ConfiguracionAmbiental({ t }) {
+  const { datos, error } = useDatos(() => amb.obtenerSharepointEstado(), []);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!datos) return <Cargando t={t} />;
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-bold">Configuración</h2>
+      <Card t={t} titulo="Integración con Microsoft SharePoint" color={COLOR_AMBIENTAL}>
+        {datos.configurado ? (
+          <p className="text-xs flex items-center gap-2" style={{ color: '#16A34A' }}><Check size={14} /> Configurada: los documentos se suben y consultan directamente en SharePoint.</p>
+        ) : (
+          <>
+            <p className="text-xs text-red-500">No configurada todavía: subir o reemplazar archivos fallará hasta que un administrador configure estas variables en Vercel (nunca en el frontend):</p>
+            <ul className="mt-2 text-2xs font-mono space-y-1">
+              {datos.faltantes.map(v => <li key={v} className={t.muted}>· {v}</li>)}
+            </ul>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* CONTENEDOR                                                        */
+/* ---------------------------------------------------------------- */
+export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 'TODAS', empresas = [], onCambiarEmpresa, permitirTodas = true, cambiandoEmpresa = false, seccion = 'inicio' }) {
+  const [aviso, setAviso] = useState('');
+  const notificar = useCallback((msg) => setAviso(msg), []);
+
+  return (
+    <div className="max-w-7xl mx-auto pb-10">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div className="flex items-start gap-3">
+          <span className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style={{ background: `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, #22C55E 100%)` }}>
+            <Leaf size={22} />
+          </span>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Gestión Ambiental</h1>
+            <p className={`text-xs sm:text-sm mt-1 ${t.muted}`}>Documentación, residuos, gestores, auditorías y seguimiento ambiental de la empresa.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2 flex-wrap mb-5" role="group" aria-label="Empresa">
+        {onCambiarEmpresa ? (
+          <>
+            {permitirTodas && (
+              <button type="button" onClick={() => onCambiarEmpresa('TODAS')} aria-pressed={empresa === 'TODAS'}
+                className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === 'TODAS' ? 'font-semibold' : t.border}`}
+                style={empresa === 'TODAS' ? { background: COLOR_AMBIENTAL + '1A', borderColor: COLOR_AMBIENTAL, color: COLOR_AMBIENTAL } : {}}>
+                Todas las empresas
+              </button>
+            )}
+            {empresas.map(e => (
+              <button type="button" key={e.key} onClick={() => onCambiarEmpresa(e.key)} aria-pressed={empresa === e.key} disabled={cambiandoEmpresa}
+                className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === e.key ? 'text-white font-semibold' : t.border}`}
+                style={empresa === e.key ? { background: e.gradient || e.color, borderColor: e.color } : {}}>
+                {e.nombre}
+              </button>
+            ))}
+          </>
+        ) : (
+          <span className="px-3 min-h-10 flex items-center gap-1.5 rounded-full text-2xs font-mono border text-white font-semibold"
+            style={{ background: empresas.find(e => e.key === empresa)?.gradient || COLOR_AMBIENTAL }}>
+            <Building2 size={12} /> {empresaLabel}
+          </span>
+        )}
+      </div>
+
+      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} />}
+      {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} />}
+      {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} notificar={notificar} />}
+      {seccion === 'configuracion' && <ConfiguracionAmbiental t={t} />}
+
+      <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
+    </div>
+  );
+}

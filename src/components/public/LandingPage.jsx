@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, BadgeCheck, Bell, ChartColumn, Check, Clock, Database, Eye, FileText,
-  Folder, Gauge, HardHat, HeartPulse, Layers, Menu, Package, ShieldCheck, TrendingUp, Users,
-  Wrench, X,
+  Folder, Gauge, HardHat, HeartPulse, Layers, Leaf, Menu, Package, ShieldCheck, TrendingUp, Trash2,
+  Truck, Users, Wrench, X,
 } from 'lucide-react';
 
 /* ---------------------------------------------------------------- */
@@ -82,13 +82,19 @@ const MODULOS = [
   },
   {
     id: 'sst', short: 'SST', tiny: 'SST', name: 'Seguridad y Salud en el Trabajo', area: 'SST', Icon: HardHat,
-    live: false, c: '#FBBF24', c2: '#D97706', pos: { left: '17%', top: '80%' }, l: [30, 72],
+    live: false, c: '#FBBF24', c2: '#D97706', pos: { left: '12%', top: '80%' }, l: [22, 72],
     desc: 'Riesgos, inspecciones, incidentes, actividades y cumplimiento del sistema SST.',
     features: ['Inspecciones', 'Reporte de incidentes', 'Matriz de riesgos', 'Planes de acción', 'Capacitaciones', 'Indicadores'],
   },
   {
+    id: 'amb', short: 'Gestión Ambiental', tiny: 'Ambiental', name: 'Gestión Ambiental', area: 'Medio ambiente', Icon: Leaf,
+    live: true, c: '#86EFAC', c2: '#16A34A', pos: { left: '50%', top: '80%' }, l: [80, 72],
+    desc: 'Documentación ambiental, residuos, gestores, manifiestos, auditorías y actividades periódicas.',
+    features: ['15 categorías documentales con vencimientos', 'Gestión de residuos y RH1', 'Manifiestos y certificados de disposición final', 'Gestores ambientales', 'Auditorías, hallazgos y planes de mejoramiento', 'Actividades periódicas (lavado de tanques, control de plagas...)'],
+  },
+  {
     id: 'cal', short: 'Calidad', tiny: 'Calidad', name: 'Calidad', area: 'Gestión de calidad', Icon: BadgeCheck,
-    live: false, c: '#A5B4FC', c2: '#6366F1', pos: { left: '83%', top: '80%' }, l: [130, 72],
+    live: false, c: '#A5B4FC', c2: '#6366F1', pos: { left: '88%', top: '80%' }, l: [138, 72],
     desc: 'Control documental, procesos, hallazgos, acciones de mejora e indicadores.',
     features: ['Documentos y procesos', 'Auditorías', 'Hallazgos', 'Acciones correctivas', 'Acciones preventivas', 'Indicadores'],
   },
@@ -130,6 +136,18 @@ const TABS_GH = [
     ['Afiliación a EPS', 'Colaborador demo 1', 'PDF', 'Cargado'], ['Examen médico periódico', 'Colaborador demo 3', 'PDF', 'Por vencer'], ['Certificado de antecedentes', 'Colaborador demo 2', 'PDF', 'Pendiente'], ['Acta de grado', 'Colaborador demo 4', 'PDF', 'Cargado']] },
   { id: 'fun', name: 'Funciones del cargo', Icon: Layers, hint: 'Un documento de funciones por cargo', cols: ['Cargo', 'Empresa', 'Formato', 'Estado'], rows: [
     ['Director', 'Empresa demo', 'PDF', 'Disponible'], ['Coordinador', 'Empresa demo', 'PDF', 'Disponible'], ['Analista', 'Empresa demo', 'PDF', 'Disponible'], ['Auxiliar', 'Empresa demo', 'PDF', 'Pendiente']] },
+];
+
+// Tablas ilustrativas del módulo Gestión Ambiental — datos ficticios, marcados como demo.
+const TABS_AMB = [
+  { id: 'doc', name: 'Documentación ambiental', Icon: Folder, hint: '15 categorías: PGIRASA, RH1, manifiestos, auditorías y más', cols: ['Categoría', 'Documento', 'Vencimiento', 'Estado'], rows: [
+    ['PGIRASA', 'Plan de gestión 2026', '15/01/2027', 'Vigente'], ['Formato RH1', 'Registro octubre', '—', 'Vigente'], ['Control de plagas', 'Soporte trimestral', '30/10/2026', 'Por vencer'], ['Certificados', 'Disposición final Q3', '—', 'Vigente']] },
+  { id: 'res', name: 'Residuos', Icon: Trash2, hint: 'Generación de residuos por área, con soporte y responsable', cols: ['Área', 'Tipo de residuo', 'Cantidad', 'RH1'], rows: [
+    ['Urgencias', 'Cortopunzante', '12 kg', 'Sí'], ['Laboratorio', 'Biosanitario', '8 kg', 'Sí'], ['Administración', 'Ordinario', '20 kg', 'No']] },
+  { id: 'man', name: 'Manifiestos', Icon: Truck, hint: 'Recolección, transporte y certificado de disposición final', cols: ['N° manifiesto', 'Gestor', 'Residuo', 'Certificado'], rows: [
+    ['M-0142', 'Gestor demo S.A.S.', 'Biosanitario', 'Vinculado'], ['M-0087', 'Gestor demo S.A.S.', 'Cortopunzante', 'Pendiente']] },
+  { id: 'aud', name: 'Auditorías', Icon: ShieldCheck, hint: 'Hallazgos clasificados y planes de acción con seguimiento', cols: ['Auditoría', 'Hallazgos', 'Abiertos', 'Estado'], rows: [
+    ['Auditoría interna Q3', '3', '1', 'En proceso'], ['Auditoría interna Q2', '2', '0', 'Cerrada']] },
 ];
 
 // Secciones planeadas de los módulos en desarrollo — sin datos.
@@ -331,6 +349,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
     ? TABS_BIO
     : demoMod === 'gh'
     ? TABS_GH
+    : demoMod === 'amb'
+    ? TABS_AMB
     : TABS_PLANEADAS[demoMod].map(([name, Icon], k) => ({ id: `${demoMod}${k}`, name, Icon, hint: 'Sección planeada para este módulo', planned: true }));
   const tabActiva = tabs.find((t) => t.id === tab) || tabs[0];
 
@@ -564,7 +584,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               const on = m.id === demoMod;
               return (
                 <button key={m.id} type="button" aria-pressed={on} className="pig-btn"
-                  onClick={() => { setDemoMod(m.id); setTab(m.id === 'bio' ? 'inv' : m.id === 'gh' ? 'col' : `${m.id}0`); }}
+                  onClick={() => { setDemoMod(m.id); setTab(m.id === 'bio' ? 'inv' : m.id === 'gh' ? 'col' : m.id === 'amb' ? 'doc' : `${m.id}0`); }}
                   style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderRadius: 14, fontSize: 15, fontWeight: 700, ...(on ? { background: '#FFFFFF', color: '#0B1220', border: '1.5px solid #2563EB', boxShadow: '0 0 0 4px rgba(37,99,235,.12)' } : { background: 'rgba(255,255,255,.7)', color: '#334155', border: '1.5px solid #E2E8F0' }) }}>
                   <m.Icon size={18} aria-hidden="true" />{m.short}
                   <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, ...(m.live ? { background: '#DCFCE7', color: '#15803D' } : { background: '#FEF3C7', color: '#B45309' }) }}>{m.live ? 'Activo' : 'En desarrollo'}</span>
