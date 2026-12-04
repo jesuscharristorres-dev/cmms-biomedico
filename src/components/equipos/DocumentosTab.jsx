@@ -16,7 +16,7 @@ import {
   FileText, BookOpen, ClipboardList, ShieldCheck, Zap, Paperclip, Plus, MoreVertical, Pencil,
   Download, Trash2, Eye, X, AlertTriangle, Search, Filter, ArrowUpDown,
 } from 'lucide-react';
-import { Button, Badge, Field, TextInput, SelectInput } from '../ui.jsx';
+import { Button, Badge, Field, TextInput, SelectInput, esHostPrevisualizable } from '../ui.jsx';
 import { uid } from '../../utils/id.js';
 import { esUrlDocumentoValida } from './helpers.js';
 
@@ -53,6 +53,19 @@ function abrirDocumento(doc) {
     a.click();
     a.remove();
   }
+}
+
+// Un documento solo se puede previsualizar embebido si es un PDF (el navegador lo detecta por
+// su MIME/extensión igual que abre cualquier PDF; otros formatos como DOCX/XLSX no tienen forma
+// confiable de previsualizarse sin un visor externo) Y, si es un enlace externo, su host permite
+// ser incrustado en un iframe — ver esHostPrevisualizable en ui.jsx: SharePoint/OneDrive lo
+// rechazan, y antes de este fix el botón "Ver" igual abría el modal con un iframe en blanco.
+function documentoPrevisualizable(doc) {
+  const esPdf = doc.archivoDatos
+    ? doc.archivoDatos.startsWith('data:application/pdf')
+    : (doc.extension || '').toUpperCase() === 'PDF' || /\.pdf(\?|#|$)/i.test(doc.url || '');
+  if (!esPdf) return false;
+  return !doc.url || esHostPrevisualizable(doc.url);
 }
 
 function EmptyDocumentsState({ t, accent, readOnly, onAdd }) {
@@ -120,7 +133,9 @@ function DocumentCard({ doc, t, readOnly, menuOpen, onToggleMenu, onView, onEdit
       </div>
 
       <div className="flex items-center gap-2 pt-1">
-        <Button variant="outline" size="sm" t={t} icon={Eye} iconSize={12} disabled={!tieneArchivo} onClick={onView} className="flex-1">Ver</Button>
+        {documentoPrevisualizable(doc) && (
+          <Button variant="outline" size="sm" t={t} icon={Eye} iconSize={12} onClick={onView} className="flex-1">Ver</Button>
+        )}
         <Button variant="outline" size="sm" t={t} icon={Download} iconSize={12} disabled={!tieneArchivo}
           onClick={() => abrirDocumento(doc)} className="flex-1">Descargar</Button>
       </div>
@@ -128,18 +143,14 @@ function DocumentCard({ doc, t, readOnly, menuOpen, onToggleMenu, onView, onEdit
   );
 }
 
-// "Ver" — vista previa. Un PDF (guardado como Data URI, o una URL externa antigua) se puede
-// incrustar en un <iframe> — el navegador lo detecta por su MIME/extensión igual que abre
-// cualquier PDF. Otros formatos (DOCX, XLSX) no tienen forma confiable de previsualizarse sin
-// un visor externo, así que van directo al estado "no se puede previsualizar" de la especificación.
+// "Ver" — vista previa (solo se llega aquí si documentoPrevisualizable(doc) ya dio true, ver
+// DocumentCard). Se deja el estado de fallback de todos modos por si acaso.
 function DocumentPreviewModal({ doc, onClose, t, accent }) {
   const info = documentoTipoInfo(doc.tipo);
   const Icon = info.icon;
   const fuente = doc.archivoDatos || doc.url || '';
   const tieneArchivo = !!fuente;
-  const esPdf = doc.archivoDatos
-    ? doc.archivoDatos.startsWith('data:application/pdf')
-    : (doc.extension || '').toUpperCase() === 'PDF' || /\.pdf(\?|#|$)/i.test(doc.url || '');
+  const previsualizable = documentoPrevisualizable(doc);
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="animate-fade-in absolute inset-0 bg-black/60" onClick={onClose} />
@@ -158,7 +169,7 @@ function DocumentPreviewModal({ doc, onClose, t, accent }) {
         </div>
 
         <div className={`flex-1 min-h-0 ${t.panel3}`}>
-          {tieneArchivo && esPdf ? (
+          {tieneArchivo && previsualizable ? (
             <iframe src={fuente} title={doc.nombre} className="w-full h-full border-0" />
           ) : (
             <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
