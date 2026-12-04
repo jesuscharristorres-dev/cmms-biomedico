@@ -48,16 +48,21 @@ const ConfigPage = lazy(() => import('./components/admin/ConfigPage.jsx'));
 // y en las pantallas públicas (LandingPage/LoginScreen/ReporteFallaForm, que lo importan
 // cada una por su cuenta).
 import logoIngenieriaClinica from './assets/logo-ingenieria-clinica.png';
-// Gestión Humana se descarga solo cuando se entra al módulo.
+// Gestión Humana y Gestión Ambiental se descargan solo cuando se entra a cada módulo.
 const RRHHApp = lazy(() => import('./rrhh/RRHHApp.jsx'));
+const AmbientalApp = lazy(() => import('./ambiental/AmbientalApp.jsx'));
 
 // Módulos a los que el usuario tiene acceso (lo decide el servidor: lib/usuarios.js → modulosDe).
 const modulosDeUsuario = (u) => (Array.isArray(u?.modulos) && u.modulos.length ? u.modulos : ['biomedica']);
 // Último módulo usado en este navegador, para volver a él al recargar la página. Es solo una
 // preferencia visual: el acceso real lo decide el servidor.
 const MODULO_KEY = 'cmms-modulo';
+const MODULOS_VALIDOS = ['rrhh', 'ambiental', 'biomedica'];
 function leerModuloGuardado() {
-  try { return localStorage.getItem(MODULO_KEY) === 'rrhh' ? 'rrhh' : 'biomedica'; } catch { return 'biomedica'; }
+  try {
+    const guardado = localStorage.getItem(MODULO_KEY);
+    return MODULOS_VALIDOS.includes(guardado) ? guardado : 'biomedica';
+  } catch { return 'biomedica'; }
 }
 function guardarModulo(m) {
   try { localStorage.setItem(MODULO_KEY, m); } catch { /* sin almacenamiento: solo no se recuerda */ }
@@ -1832,7 +1837,7 @@ function AppInner() {
     if (!showLogin && !sessionNotice) {
       return (
         <LandingPage onReportarFalla={() => setPublicView('reporte')}
-          onIniciarSesion={(id) => { elegirModulo(id === 'gh' ? 'rrhh' : 'biomedica'); setShowLogin(true); }} />
+          onIniciarSesion={(id) => { elegirModulo(id === 'gh' ? 'rrhh' : id === 'amb' ? 'ambiental' : 'biomedica'); setShowLogin(true); }} />
       );
     }
     return (
@@ -1859,6 +1864,11 @@ function AppInner() {
         {modulo === 'rrhh' ? (
           <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Cargando Gestión Humana…</div>}>
             <RRHHApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
+              onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} />
+          </Suspense>
+        ) : modulo === 'ambiental' ? (
+          <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Cargando Gestión Ambiental…</div>}>
+            <AmbientalApp key={`${user.id}:${user.empresa_id || ''}`} user={user} entorno={session.entorno}
               onLogout={() => cerrarSesion()} onSwitchEmpresa={cambiarEmpresaActiva} readOnly={readOnly} />
           </Suspense>
         ) : (
