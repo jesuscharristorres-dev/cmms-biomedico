@@ -11,7 +11,7 @@ import login from '../api/login.js';
 import admin from '../api/admin.js';
 import ambiental from '../api/ambiental.js';
 import { setupStore, call, cookieFrom } from './helpers.js';
-import { calcularEstadoDocumento, diasHasta, CATEGORIAS_DOCUMENTALES } from '../lib/ambiental.js';
+import { calcularEstadoDocumento, diasHasta, sembrarCategoriasPorDefecto } from '../lib/ambiental.js';
 
 async function loginAs(user, pass) {
   return cookieFrom(await call(login, { method: 'POST', body: { user, pass } }));
@@ -26,12 +26,6 @@ async function crearUsuario(superCookie, email, { role = 'EMPRESA', empresa = 'M
 }
 
 describe('Gestión Ambiental — reglas puras', () => {
-  test('las 15 categorías documentales están definidas, con id/codigo/nombre únicos', () => {
-    assert.equal(CATEGORIAS_DOCUMENTALES.length, 15);
-    assert.equal(new Set(CATEGORIAS_DOCUMENTALES.map(c => c.id)).size, 15);
-    assert.equal(new Set(CATEGORIAS_DOCUMENTALES.map(c => c.codigo)).size, 15);
-  });
-
   test('calcularEstadoDocumento: sin archivo = pendiente; archivado manda sobre todo lo demás', () => {
     const hoy = '2026-06-15';
     assert.equal(calcularEstadoDocumento({ archivo: null }, hoy), 'pendiente');
@@ -81,6 +75,61 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.equal(r.status, 200);
     assert.equal(r.body.categorias.length, 15);
     assert.ok(r.body.categorias.every(c => c.estadoGeneral === 'sin_documentos' && c.totalDocumentos === 0));
+  });
+
+  test('categorías ahora son un catálogo administrable (migración 007): sembrado idempotente, con los campos de configuración', async () => {
+    // El login en el `before()` ya disparó ensureSchema() (y por tanto la migración 007); un
+    // segundo intento de sembrar no debe duplicar nada.
+    assert.equal(await sembrarCategoriasPorDefecto(), false);
+
+    const r = await call(ambiental, { query: { recurso: 'categoriasAdmin' }, cookie: superCookie });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.categorias.length, 15);
+    assert.equal(new Set(r.body.categorias.map(c => c.id)).size, 15);
+    assert.equal(new Set(r.body.categorias.map(c => c.codigo)).size, 15);
+    const pgirasa = r.body.categorias.find(c => c.id === 'pgirasa');
+    assert.equal(pgirasa.alcance, 'sede');
+    assert.equal(pgirasa.activa, true);
+    assert.deepEqual(pgirasa.camposObligatorios, []);
+  });
+
+  test('categoriasAdmin exige SUPER_ADMIN (un usuario de empresa recibe 403)', async () => {
+    const r = await call(ambiental, { query: { recurso: 'categoriasAdmin' }, cookie: ambMacromed });
+    assert.equal(r.status, 403);
+  });
+
+  test('crearCategoria/actualizarCategoria/cambiarEstadoCategoria exigen SUPER_ADMIN, y nunca borran — solo desactivan', async () => {
+    const intento = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: { accion: 'crearCategoria', datos: { nombre: 'Residuos químicos' } } });
+    assert.equal(intento.status, 403);
+
+    const creada = await call(ambiental, { method: 'POST', cookie: superCookie, body: {
+      accion: 'crearCategoria', datos: { id: 'residuos_quimicos', nombre: 'Residuos químicos', alcance: 'sede', exigeVencimiento: true },
+    } });
+    assert.equal(creada.status, 201, JSON.stringify(creada.body));
+    assert.equal(creada.body.categoria.activa, true);
+
+    const editada = await call(ambiental, { method: 'POST', cookie: superCookie, body: {
+      accion: 'actualizarCategoria', id: 'residuos_quimicos', datos: { nombre: 'Residuos químicos y peligrosos' },
+    } });
+    assert.equal(editada.status, 200);
+    assert.equal(editada.body.categoria.nombre, 'Residuos químicos y peligrosos');
+
+    const desactivada = await call(ambiental, { method: 'POST', cookie: superCookie, body: { accion: 'cambiarEstadoCategoria', id: 'residuos_quimicos', activa: false } });
+    assert.equal(desactivada.status, 200);
+    assert.equal(desactivada.body.categoria.activa, false);
+
+    // Desactivada: ya no aparece en el catálogo normal (resumenCategorias)...
+    const activas = await call(ambiental, { query: { recurso: 'categorias' }, cookie: ambMacromed });
+    assert.ok(!activas.body.categorias.some(c => c.id === 'residuos_quimicos'));
+    // ...pero sigue existiendo (soft-delete) para quien ve todo el catálogo.
+    const todas = await call(ambiental, { query: { recurso: 'categoriasAdmin' }, cookie: superCookie });
+    assert.ok(todas.body.categorias.some(c => c.id === 'residuos_quimicos' && c.activa === false));
+
+    // Y un documento nuevo ya no puede usarla (solo las categorías activas son válidas).
+    const docRechazado = await call(ambiental, { method: 'POST', cookie: ambMacromed, body: {
+      accion: 'crearDocumento', datos: { categoria: 'residuos_quimicos', nombre: 'X', url: 'https://drive.google.com/x' },
+    } });
+    assert.equal(docRechazado.status, 422);
   });
 
   let docId;
@@ -223,6 +272,48 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     // otra empresa no puede ver ni modificar la auditoría ajena
     const ajena = await call(ambiental, { query: { recurso: 'auditoria', id: auditoriaId }, cookie: ambMeide });
     assert.equal(ajena.status, 404);
+  });
+
+  test('sede es un campo libre opcional (no de aislamiento): filtrar por sede nunca oculta un documento de toda la empresa (sin sede)', async () => {
+    const conSede = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearDocumento', datos: { categoria: 'rh1', nombre: 'RH1 La Dorada', sede: 'La Dorada', url: 'https://drive.google.com/x1' },
+    } });
+    assert.equal(conSede.status, 201, JSON.stringify(conSede.body));
+    assert.equal(conSede.body.documento.sede, 'La Dorada');
+
+    const sinSede = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearDocumento', datos: { categoria: 'manifiestos', nombre: 'Política toda la empresa', url: 'https://drive.google.com/x2' },
+    } });
+    assert.equal(sinSede.status, 201, JSON.stringify(sinSede.body));
+    assert.equal(sinSede.body.documento.sede, '');
+
+    const todas = await call(ambiental, { query: { recurso: 'documentos' }, cookie: ambMeide });
+    assert.equal(todas.body.documentos.length, 2);
+
+    const porLaDorada = await call(ambiental, { query: { recurso: 'documentos', sede: 'La Dorada' }, cookie: ambMeide });
+    assert.equal(porLaDorada.body.documentos.length, 2, 'incluye el de La Dorada Y el de toda la empresa (sin sede)');
+
+    const porOtraSede = await call(ambiental, { query: { recurso: 'documentos', sede: 'Tunja' }, cookie: ambMeide });
+    assert.equal(porOtraSede.body.documentos.length, 1, 'solo el de toda la empresa — el de La Dorada no aplica a Tunja');
+    assert.equal(porOtraSede.body.documentos[0].nombre, 'Política toda la empresa');
+
+    const editado = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'actualizarDocumento', id: sinSede.body.documento.id, datos: { sede: 'Tunja' },
+    } });
+    assert.equal(editado.body.documento.sede, 'Tunja');
+  });
+
+  test('residuos también aceptan sede opcional y se filtran con el mismo criterio', async () => {
+    const r = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearResiduo', datos: { fecha: '2026-06-02', area: 'Laboratorio', tipoResiduo: 'Químico', unidad: 'kg', sede: 'La Dorada' },
+    } });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    assert.equal(r.body.residuo.sede, 'La Dorada');
+
+    const porSede = await call(ambiental, { query: { recurso: 'residuos', sede: 'La Dorada' }, cookie: ambMeide });
+    assert.equal(porSede.body.residuos.length, 1);
+    const porOtra = await call(ambiental, { query: { recurso: 'residuos', sede: 'Tunja' }, cookie: ambMeide });
+    assert.equal(porOtra.body.residuos.length, 0);
   });
 
   test('tablero: resumen con indicadores documentales y operativos reales (no datos ficticios)', async () => {
