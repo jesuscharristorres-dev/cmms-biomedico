@@ -35,10 +35,10 @@ const LOGIN_SCREEN_STYLES = `
   .login-card-wrap { width: 100%; animation: login-card-in .5s ease both; }
   @media (min-width: 1024px) { .login-card-wrap { width: 82%; max-width: 1180px; } }
   .login-field-in { animation: login-field-in .5s ease both; }
-  .login-input { background: #F8FAFC; border-color: #E2E8F0; }
+  .login-input { background: #F8FAFC; border-color: #E2E8F0; box-shadow: 0 1px 2px rgba(41,37,36,0.04); }
   .login-input:hover { border-color: #CBD5E1; }
   .login-input:focus { background: #FFFFFF; box-shadow: 0 0 0 3px rgba(47,143,209,0.16); border-color: #2F8FD1; }
-  .login-btn-primary { transition: filter 150ms ease, transform 150ms ease; }
+  .login-btn-primary { transition: filter 150ms ease, transform 150ms ease; box-shadow: 0 6px 16px -6px var(--login-btn-shadow, rgba(15,23,42,0.35)); }
   .login-btn-primary:hover { filter: brightness(0.93); }
   .login-btn-primary:hover .login-btn-arrow { transform: translateX(2px); }
   .login-btn-primary:active { transform: scale(0.98); }
@@ -46,7 +46,7 @@ const LOGIN_SCREEN_STYLES = `
   .login-btn-report { background: #D97706; transition: filter 150ms ease; }
   .login-btn-report:hover { filter: brightness(0.93); }
   .login-fast { transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, color 150ms ease; }
-  .login-dotgrid { background-image: radial-gradient(circle, #17417a16 1px, transparent 1px); background-size: 26px 26px; }
+  .login-dotgrid { background-image: radial-gradient(circle, #a8a29e26 1px, transparent 1px); background-size: 26px 26px; }
   @media (prefers-reduced-motion: reduce) {
     .login-card-wrap, .login-field-in { animation: none; }
   }
@@ -185,11 +185,18 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 lg:p-8 relative overflow-hidden"
-      style={{ fontFamily: "'IBM Plex Sans', sans-serif", background: 'linear-gradient(160deg, #EAF5FB 0%, #F4FAF6 45%, #FFFFFF 75%, #EEF8F1 100%)' }}>
+      style={{ fontFamily: "'IBM Plex Sans', sans-serif", background: 'linear-gradient(160deg, #F7F3EC 0%, #FAF7F2 40%, #FFFFFF 70%, #F5EFE6 100%)' }}>
       <style>{LOGIN_SCREEN_STYLES}</style>
 
-      {/* Fondo institucional — degradado suave + patrón de puntos muy discreto (profundidad sin ruido) */}
+      {/* Fondo institucional — degradado cálido + patrón de puntos muy discreto (profundidad sin ruido) */}
       <div className="absolute inset-0 pointer-events-none login-dotgrid opacity-40" aria-hidden="true" />
+
+      {/* Formas abstractas de gran tamaño — decorativas, muy difuminadas y a baja opacidad para
+          que acompañen sin competir con la tarjeta (mismo criterio en todos los módulos: el
+          panel izquierdo ya aporta el color institucional, esto solo da calidez al fondo). */}
+      <div className="absolute -top-32 -left-24 w-[32rem] h-[32rem] rounded-full blur-3xl opacity-[0.10] pointer-events-none" style={{ background: '#C2410C' }} aria-hidden="true" />
+      <div className="absolute -bottom-40 -right-28 w-[36rem] h-[36rem] rounded-full blur-3xl opacity-[0.12] pointer-events-none" style={{ background: '#A8A29E' }} aria-hidden="true" />
+      <div className="hidden lg:block absolute top-1/3 right-1/4 w-80 h-80 rounded-full blur-3xl opacity-[0.08] pointer-events-none" style={{ background: '#D7B899' }} aria-hidden="true" />
 
       <div className="login-card-wrap flex flex-col lg:flex-row bg-white overflow-hidden relative border border-slate-200" style={{ borderRadius: 20, boxShadow: '0 4px 16px -4px rgba(15,23,42,0.12)' }}>
 
@@ -199,6 +206,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
             la red de íconos y la tarjeta de empresas destacan por contraste real. */}
         <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between items-center text-center gap-6 p-10"
           style={{ background: tema.fondoPanel }}>
+
+          {/* realce sutil de profundidad — un lavado radial muy suave, no un elemento nuevo */}
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true"
+            style={{ background: 'radial-gradient(circle at 22% 16%, rgba(255,255,255,0.4), transparent 55%)' }} />
 
           {/* motas dispersas — textura sutil, no son datos ni decoración con significado */}
           {[[8,10],[92,16],[14,88],[88,80],[48,6],[6,52],[94,46],[30,94]].map(([lx, ly], i) => (
@@ -265,9 +276,15 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
           </div>
         </div>
 
-        {/* LADO DERECHO — formulario */}
-        <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 sm:p-12">
-          <div className="w-full max-w-sm mx-auto">
+        {/* LADO DERECHO — formulario. Fondo marfil cálido (no blanco plano) + un par de formas
+            difuminadas en las esquinas, recortadas a este panel (overflow-hidden) para que no
+            invadan el panel izquierdo. El formulario sigue siendo el protagonista: va en un
+            contenedor con z-10 por encima de estas formas puramente decorativas. */}
+        <div className="w-full lg:w-1/2 relative overflow-hidden flex flex-col justify-center p-8 sm:p-12" style={{ background: '#FFFCF7' }}>
+          <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full blur-3xl opacity-[0.12] pointer-events-none" style={{ background: tema.colorAccion }} aria-hidden="true" />
+          <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full blur-3xl opacity-[0.08] pointer-events-none" style={{ background: '#D7B899' }} aria-hidden="true" />
+
+          <div className="relative z-10 w-full max-w-sm mx-auto">
             {onBack && (
               <button type="button" onClick={onBack}
                 className="login-fast inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold mb-5 -mt-1 hover:-translate-x-0.5"
@@ -336,7 +353,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                     </div>
                   )}
 
-                  <button type="submit" disabled={submitting} style={{ background: tema.colorAccion }}
+                  <button type="submit" disabled={submitting} style={{ background: tema.colorAccion, '--login-btn-shadow': `${tema.colorAccion}4D` }}
                     className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-70">
                     {submitting ? 'Iniciando sesión…' : <>Iniciar sesión <ArrowRight size={15} className="login-btn-arrow" /></>}
                   </button>
