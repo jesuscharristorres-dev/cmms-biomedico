@@ -9,6 +9,7 @@
 //   - LECTURA solo consulta; escribir exige EMPRESA o SUPER_ADMIN.
 //
 // GET  ?recurso=resumen[&empresa=][&sede=]                → tablero (indicadores + alertas)
+// GET  ?recurso=resumenPorSede&empresa=                    → comparación por sede de esa empresa
 // GET  ?recurso=categorias[&empresa=][&sede=]              → catálogo administrable + su estado agregado
 // GET  ?recurso=categoriasAdmin                            → catálogo completo (incl. inactivas) — SUPER_ADMIN
 // GET  ?recurso=documentos[&empresa=][&categoria=][&sede=][&estado=] → lista de documentos
@@ -29,7 +30,7 @@ import { requireAuth } from '../lib/auth.js';
 import { empresaFilter, resolveEmpresaForWrite } from '../lib/tenancy.js';
 import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
 import {
-  resumenCategorias, resumenTablero,
+  resumenCategorias, resumenTablero, resumenPorSede,
   listarCategorias, crearCategoria, actualizarCategoria, cambiarEstadoCategoria,
   listarDocumentos, obtenerDocumento, crearDocumento, actualizarDocumento, reemplazarArchivoDocumento, archivarDocumento,
   listarResiduos, crearResiduo, actualizarResiduo, eliminarResiduo,
@@ -50,6 +51,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
     const sede = typeof req.query?.sede === 'string' && req.query.sede ? req.query.sede : null;
 
     if (recurso === 'resumen') return res.status(200).json(await resumenTablero(ctx, empresa, { sede }));
+    if (recurso === 'resumenPorSede') return res.status(200).json({ porSede: await resumenPorSede(ctx, empresa) });
     if (recurso === 'categorias') return res.status(200).json({ categorias: await resumenCategorias(ctx, empresa, { sede }) });
     if (recurso === 'categoriasAdmin') {
       if (!ctx.isSuperAdmin) throw new HttpError(403);

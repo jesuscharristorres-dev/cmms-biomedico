@@ -33,6 +33,8 @@ const filtroSede = (sede) => (sede ? { sede } : {});
 
 /* ---- tablero y catálogo ---- */
 export const obtenerResumen = (empresa, sede) => leer({ recurso: 'resumen', ...filtroEmpresa(empresa), ...filtroSede(sede) });
+// Solo tiene sentido con UNA empresa concreta (no "TODAS"): comparación de sus propias sedes.
+export const obtenerResumenPorSede = async (empresa) => (empresa && empresa !== 'TODAS' ? (await leer({ recurso: 'resumenPorSede', empresa })).porSede : []);
 
 /* ---- categorías documentales (catálogo administrable — SUPER_ADMIN) ---- */
 export const listarCategoriasAdmin = async () => (await leer({ recurso: 'categoriasAdmin' })).categorias;

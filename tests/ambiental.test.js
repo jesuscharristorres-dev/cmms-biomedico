@@ -57,13 +57,14 @@ describe('Gestión Ambiental — reglas puras', () => {
 });
 
 describe('Gestión Ambiental — endpoint y aislamiento', () => {
-  let superCookie, ambMacromed, ambMeide, soloBio, lectura;
+  let superCookie, ambMacromed, ambMeide, ambNpMedical, soloBio, lectura;
 
   before(async () => {
     setupStore();
     superCookie = await loginAs('jesus.charris', 'ClaveSuperAdmin-2026');
     ambMacromed = await crearUsuario(superCookie, 'amb@macromed.test', { modulos: ['ambiental'] });
     ambMeide = await crearUsuario(superCookie, 'amb@meide.test', { empresa: 'MEIDE', modulos: ['ambiental'] });
+    ambNpMedical = await crearUsuario(superCookie, 'amb@npmedical.test', { empresa: 'NP MEDICAL', modulos: ['ambiental'] });
     soloBio = await crearUsuario(superCookie, 'bio@macromed.test');
     lectura = await crearUsuario(superCookie, 'lee@macromed.test', { role: 'LECTURA', modulos: ['ambiental'] });
   });
@@ -364,6 +365,65 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     const vencidos = await call(ambiental, { query: { recurso: 'documentos', estado: 'no_aplica' }, cookie: ambMeide });
     assert.ok(vencidos.body.documentos.length >= 1);
     assert.ok(vencidos.body.documentos.every(d => d.estado === 'no_aplica'));
+  });
+
+  test('resumenPorSede: compara sedes de UNA empresa con datos reales, sembrando en ceros incluso las sedes sin problemas', async () => {
+    const vencido = await call(ambiental, { method: 'POST', cookie: ambNpMedical, body: {
+      accion: 'crearDocumento', datos: { categoria: 'pgirasa', nombre: 'PGIRASA vencido', sede: 'Bogotá Samper', url: 'https://drive.google.com/a', fechaVencimiento: '2020-01-01' },
+    } });
+    assert.equal(vencido.status, 201, JSON.stringify(vencido.body));
+
+    const noAplica = await call(ambiental, { method: 'POST', cookie: ambNpMedical, body: {
+      accion: 'crearDocumento', datos: { categoria: 'rh1', nombre: 'RH1 no aplica', sede: 'Bogotá Sur', noAplica: true },
+    } });
+    assert.equal(noAplica.status, 201, JSON.stringify(noAplica.body));
+
+    const sinSede = await call(ambiental, { method: 'POST', cookie: ambNpMedical, body: {
+      accion: 'crearDocumento', datos: { categoria: 'manifiestos', nombre: 'Política toda la empresa', url: 'https://drive.google.com/b' },
+    } });
+    assert.equal(sinSede.status, 201, JSON.stringify(sinSede.body));
+
+    const aud = await call(ambiental, { method: 'POST', cookie: ambNpMedical, body: {
+      accion: 'crearAuditoria', datos: { fecha: '2026-01-01', alcance: 'Sede Fontibón', sede: 'Fontibón' },
+    } });
+    assert.equal(aud.status, 201, JSON.stringify(aud.body));
+    const conHallazgo = await call(ambiental, { method: 'POST', cookie: ambNpMedical, body: {
+      accion: 'agregarHallazgo', id: aud.body.auditoria.id,
+      datos: { descripcion: 'Rótulo faltante', clasificacion: 'observacion', responsable: 'Ana' },
+    } });
+    assert.equal(conHallazgo.status, 200, JSON.stringify(conHallazgo.body));
+
+    const r = await call(ambiental, { query: { recurso: 'resumenPorSede', empresa: 'NP MEDICAL' }, cookie: ambNpMedical });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const porSede = r.body.porSede;
+    // Las 5 sedes configuradas de NP MEDICAL + el balde "sin sede" (la política de toda la empresa).
+    assert.equal(porSede.length, 6);
+
+    const samper = porSede.find(s => s.sede === 'Bogotá Samper');
+    assert.equal(samper.documentos, 1);
+    assert.equal(samper.vencidos, 1);
+
+    const sur = porSede.find(s => s.sede === 'Bogotá Sur');
+    assert.equal(sur.documentos, 1);
+    assert.equal(sur.vencidos, 0, 'un documento "no aplica" no cuenta como vencido ni pendiente');
+    assert.equal(sur.pendientes, 0);
+
+    const fontibon = porSede.find(s => s.sede === 'Fontibón');
+    assert.equal(fontibon.documentos, 0);
+    assert.equal(fontibon.hallazgosAbiertos, 1);
+
+    const girardot = porSede.find(s => s.sede === 'Girardot');
+    assert.deepEqual(girardot, { sede: 'Girardot', documentos: 0, vencidos: 0, porVencer: 0, pendientes: 0, hallazgosAbiertos: 0 }, 'una sede sin problemas igual aparece, en ceros');
+
+    const sinSedeFila = porSede.find(s => s.sede === null);
+    assert.equal(sinSedeFila.documentos, 1);
+
+    // Ordenado de peor a mejor: Bogotá Samper (1 vencido) debe ir antes que Girardot (todo en cero).
+    assert.equal(porSede[0].sede, 'Bogotá Samper');
+
+    // Sin empresa concreta ("todas las empresas"), no hay un catálogo de sedes único que comparar.
+    const todas = await call(ambiental, { query: { recurso: 'resumenPorSede' }, cookie: superCookie });
+    assert.deepEqual(todas.body.porSede, []);
   });
 
   test('tablero: resumen con indicadores documentales y operativos reales (no datos ficticios)', async () => {
