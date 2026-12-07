@@ -32,31 +32,23 @@ const LOGOS_GRUPO = [
 const LOGIN_SCREEN_STYLES = `
   @keyframes login-card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes login-field-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes illus-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
-  @keyframes decor-float { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-7px) scale(1.04); } }
-  @keyframes bg-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(14px, -10px); } }
-  @keyframes glow-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.6; } }
   .login-card-wrap { width: 100%; animation: login-card-in .5s ease both; }
   @media (min-width: 1024px) { .login-card-wrap { width: 82%; max-width: 1180px; } }
-  .login-illus { animation: illus-float 5.5s ease-in-out infinite; }
-  .login-decor { animation: decor-float 6.5s ease-in-out infinite; }
-  .login-glow { animation: glow-pulse 5s ease-in-out infinite; }
-  .login-bg-blob { animation: bg-drift 16s ease-in-out infinite; }
   .login-field-in { animation: login-field-in .5s ease both; }
   .login-input { background: #F8FAFC; border-color: #E2E8F0; }
   .login-input:hover { border-color: #CBD5E1; }
   .login-input:focus { background: #FFFFFF; box-shadow: 0 0 0 3px rgba(47,143,209,0.16); border-color: #2F8FD1; }
-  .login-btn-primary { background: linear-gradient(135deg, #173B6C 0%, #2F8FD1 60%, #3CAA55 130%); box-shadow: 0 16px 32px -14px rgba(23,59,108,0.45); transition: filter 250ms ease, transform 250ms ease, box-shadow 250ms ease; }
-  .login-btn-primary:hover { filter: brightness(1.08); box-shadow: 0 20px 36px -14px rgba(23,59,108,0.55); }
-  .login-btn-primary:hover .login-btn-arrow { transform: translateX(3px); }
+  .login-btn-primary { transition: filter 150ms ease, transform 150ms ease; }
+  .login-btn-primary:hover { filter: brightness(0.93); }
+  .login-btn-primary:hover .login-btn-arrow { transform: translateX(2px); }
   .login-btn-primary:active { transform: scale(0.98); }
-  .login-btn-arrow { transition: transform 200ms ease; }
-  .login-btn-report { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); box-shadow: 0 12px 24px -10px rgba(217,119,6,0.4); }
-  .login-btn-report:hover { filter: brightness(1.06); box-shadow: 0 16px 28px -10px rgba(217,119,6,0.5); }
-  .login-fast { transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease, color 200ms ease; }
-  .login-dotgrid { background-image: radial-gradient(circle, #17417a20 1px, transparent 1px); background-size: 26px 26px; }
+  .login-btn-arrow { transition: transform 150ms ease; }
+  .login-btn-report { background: #D97706; transition: filter 150ms ease; }
+  .login-btn-report:hover { filter: brightness(0.93); }
+  .login-fast { transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, color 150ms ease; }
+  .login-dotgrid { background-image: radial-gradient(circle, #17417a16 1px, transparent 1px); background-size: 26px 26px; }
   @media (prefers-reduced-motion: reduce) {
-    .login-illus, .login-decor, .login-glow, .login-bg-blob, .login-card-wrap, .login-field-in { animation: none; }
+    .login-card-wrap, .login-field-in { animation: none; }
   }
 `;
 // `modulo`: el área elegida en la landing ('biomedica' | 'rrhh' | 'ambiental'). Cada módulo
@@ -68,7 +60,6 @@ const TEMAS = {
     titulo: 'de Equipos Biomédicos', nombre: 'CMMS BIOMÉDICA',
     fondoPanel: 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)',
     colorBienvenido: '#173B6C', colorTitulo: '#173B6C', colorLinea: '#173B6C',
-    glow: 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(23,59,108,0.08) 55%, transparent 75%)',
     insigniaFondo: 'radial-gradient(circle at 32% 26%, #FDFEFF 0%, #EAF3F9 45%, #D9E9F2 100%)',
     insigniaSombra: 'rgba(23,59,108,0.35)', insigniaColorIcono: '#173B6C', ModuloIcon: Stethoscope,
     colorAccion: '#173B6C',
@@ -87,7 +78,6 @@ const TEMAS = {
     titulo: 'del Talento Humano', nombre: 'GESTIÓN HUMANA',
     fondoPanel: 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)',
     colorBienvenido: '#9A3412', colorTitulo: '#7C2D12', colorLinea: '#9A3412',
-    glow: 'radial-gradient(circle, rgba(249,255,255,0.4) 0%, rgba(154,52,18,0.08) 55%, transparent 75%)',
     insigniaFondo: 'radial-gradient(circle at 32% 26%, #FFFDFB 0%, #FBEEE3 45%, #F3DCC8 100%)',
     insigniaSombra: 'rgba(154,52,18,0.45)', insigniaColorIcono: '#9A3412', ModuloIcon: Handshake,
     colorAccion: '#C2410C',
@@ -106,7 +96,6 @@ const TEMAS = {
     titulo: 'Ambiental', nombre: 'GESTIÓN AMBIENTAL',
     fondoPanel: 'linear-gradient(160deg, #D7ECD9 0%, #BBDCC0 50%, #9FCCA8 100%)',
     colorBienvenido: '#166534', colorTitulo: '#14532D', colorLinea: '#166534',
-    glow: 'radial-gradient(circle, rgba(240,253,244,0.4) 0%, rgba(22,101,52,0.08) 55%, transparent 75%)',
     insigniaFondo: 'radial-gradient(circle at 32% 26%, #FAFFF9 0%, #E7F7EA 45%, #D3EFD9 100%)',
     insigniaSombra: 'rgba(22,101,52,0.4)', insigniaColorIcono: '#166534', ModuloIcon: Leaf,
     colorAccion: '#15803D',
@@ -183,16 +172,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
       style={{ fontFamily: "'IBM Plex Sans', sans-serif", background: 'linear-gradient(160deg, #EAF5FB 0%, #F4FAF6 45%, #FFFFFF 75%, #EEF8F1 100%)' }}>
       <style>{LOGIN_SCREEN_STYLES}</style>
 
-      {/* Fondo ambiental de toda la pantalla — degradado institucional + formas
-          translúcidas a la deriva + patrón de puntos muy discreto (profundidad sin ruido) */}
+      {/* Fondo institucional — degradado suave + patrón de puntos muy discreto (profundidad sin ruido) */}
       <div className="absolute inset-0 pointer-events-none login-dotgrid opacity-40" aria-hidden="true" />
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="login-bg-blob absolute rounded-full" style={{ width: '30rem', height: '30rem', top: '-12rem', left: '-8rem', background: '#2F8FD1', opacity: 0.16, filter: 'blur(90px)' }} />
-        <div className="login-bg-blob absolute rounded-full" style={{ width: '26rem', height: '26rem', bottom: '-10rem', right: '-6rem', background: '#3CAA55', opacity: 0.14, filter: 'blur(90px)', animationDelay: '2s' }} />
-        <div className="login-bg-blob absolute rounded-full" style={{ width: '18rem', height: '18rem', bottom: '10%', left: '8%', background: '#6EC6EA', opacity: 0.12, filter: 'blur(80px)', animationDelay: '4s' }} />
-      </div>
 
-      <div className="login-card-wrap flex flex-col lg:flex-row bg-white overflow-hidden relative" style={{ borderRadius: 28, boxShadow: '0 30px 70px -20px rgba(15,23,42,0.25)' }}>
+      <div className="login-card-wrap flex flex-col lg:flex-row bg-white overflow-hidden relative border border-slate-200" style={{ borderRadius: 20, boxShadow: '0 4px 16px -4px rgba(15,23,42,0.12)' }}>
 
         {/* LADO IZQUIERDO — fondo más saturado (gris azulado para Biomédica, gris cálido para
             Gestión Humana) y texto centrado, para acercarse a la referencia que pidió el
@@ -220,10 +203,8 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               con el ícono a color, no un bloque de color sólido). */}
           <div className="relative flex-1 flex items-center justify-center min-h-57.5">
             <div className="relative" style={{ width: 420, height: 394 }}>
-              <div className="login-glow absolute rounded-full" style={{ width: 342, height: 342, left: '50%', top: '44%', transform: 'translate(-50%, -50%)', background: tema.glow }} aria-hidden="true" />
-
               {/* líneas de la red — una por ícono, del centro a su posición en la órbita */}
-              <svg className="absolute inset-0 w-full h-full opacity-70" aria-hidden="true">
+              <svg className="absolute inset-0 w-full h-full opacity-50" aria-hidden="true">
                 {DECOR_ICONS.map((_, i) => {
                   const { x, y } = posOrbita(i, DECOR_ICONS.length);
                   return <line key={i} x1="50%" y1="46%" x2={`calc(50% + ${x}px)`} y2={`calc(46% + ${y}px)`} stroke={tema.colorLinea} strokeWidth="1" />;
@@ -233,13 +214,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
               {DECOR_ICONS.map(({ Icon, size, color }, i) => {
                 const { x, y } = posOrbita(i, DECOR_ICONS.length);
                 return (
-                  <div key={i} className="absolute" style={{ left: `calc(50% + ${x}px)`, top: `calc(46% + ${y}px)`, marginLeft: -size / 2, marginTop: -size / 2, animationDelay: `${(i * 0.35).toFixed(2)}s` }}>
-                    {/* acabado "vidriado": degradado radial con brillo arriba-izquierda + sombra interna abajo, en vez de un relleno plano */}
-                    <div className="login-decor rounded-full flex items-center justify-center" style={{
+                  <div key={i} className="absolute" style={{ left: `calc(50% + ${x}px)`, top: `calc(46% + ${y}px)`, marginLeft: -size / 2, marginTop: -size / 2 }}>
+                    <div className="rounded-full flex items-center justify-center bg-white" style={{
                       width: size, height: size,
-                      background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${color}33 38%, ${color}1F 100%)`,
-                      boxShadow: `0 10px 18px -8px ${color}55, inset 0 2px 3px rgba(255,255,255,0.8), inset 0 -4px 7px ${color}40`,
-                      border: `1px solid ${color}30`,
+                      border: `1.5px solid ${color}40`,
                     }}>
                       <Icon size={size * 0.5} style={{ color }} strokeWidth={1.6} />
                     </div>
@@ -247,12 +225,10 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 );
               })}
 
-              <div className="login-illus absolute inset-0 flex items-center justify-center z-10" style={{ top: '-4%' }}>
-                <span className="relative flex items-center justify-center w-full h-full" style={{
-                  width: 206, height: 206, borderRadius: 46,
-                  background: tema.insigniaFondo,
-                  boxShadow: `0 26px 50px -22px ${tema.insigniaSombra}, inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -8px 16px rgba(0,0,0,0.06)`,
-                  border: '1.5px solid rgba(255,255,255,0.85)',
+              <div className="absolute inset-0 flex items-center justify-center z-10" style={{ top: '-4%' }}>
+                <span className="relative flex items-center justify-center w-full h-full bg-white" style={{
+                  width: 206, height: 206, borderRadius: 40,
+                  border: `1.5px solid ${tema.colorAccion}30`,
                 }}>
                   <ModuloIcon size={90} color={tema.insigniaColorIcono} strokeWidth={1.3} aria-hidden="true" />
                 </span>
@@ -263,7 +239,7 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
           {/* EMPRESAS DEL GRUPO — tarjeta blanca elevada (no una fila gris al fondo del
               formulario): así los logos se ven a color y con protagonismo real, igual que el
               resto de la identidad de esta pantalla. Solo de marca, ver LOGOS_GRUPO arriba. */}
-          <div className="relative rounded-2xl bg-white p-5" style={{ boxShadow: '0 20px 40px -24px rgba(15,23,42,0.35)', border: '1px solid rgba(226,232,240,0.8)' }}>
+          <div className="relative rounded-2xl bg-white p-5 border border-slate-200" style={{ boxShadow: '0 2px 8px -2px rgba(15,23,42,0.1)' }}>
             <p className="text-3xs uppercase tracking-wide text-slate-400 font-semibold text-center mb-3">Empresas del grupo</p>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
               {LOGOS_GRUPO.map(({ nombre, src }) => (
@@ -327,7 +303,8 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 </div>
               )}
 
-              <button type="submit" disabled={submitting} className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-70">
+              <button type="submit" disabled={submitting} style={{ background: tema.colorAccion }}
+                className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-70">
                 {submitting ? 'Iniciando sesión…' : <>Iniciar sesión <ArrowRight size={15} className="login-btn-arrow" /></>}
               </button>
             </form>

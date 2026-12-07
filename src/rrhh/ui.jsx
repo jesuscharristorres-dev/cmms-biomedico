@@ -107,7 +107,7 @@ export function Modal({ t, titulo, subtitulo, onClose, children, pie, ancho = 'm
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className={`relative w-full ${ancho} max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border shadow-2xl ${t.panel} ${t.border} ${t.text}`}>
+      <div className={`relative w-full ${ancho} max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border shadow-lg ${t.panel} ${t.border} ${t.text}`}>
         <div className={`flex items-start justify-between gap-3 px-5 py-4 border-b ${t.border}`}>
           <div>
             <h2 className="text-base font-bold">{titulo}</h2>
@@ -217,7 +217,7 @@ export function Aviso({ mensaje, onCerrar }) {
   }, [mensaje, onCerrar]);
   if (!mensaje) return null;
   return (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] rounded-xl px-4 py-3 text-xs font-medium text-white shadow-xl" style={{ background: '#0F172A' }} role="status">
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] rounded-xl px-4 py-3 text-xs font-medium text-white shadow-lg" style={{ background: '#0F172A' }} role="status">
       {mensaje}
     </div>
   );

@@ -190,7 +190,7 @@ function SessionWarningModal({ segundos, onContinuar, onCerrarAhora }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/70" />
-      <div className="animate-modal-in relative w-full max-w-sm rounded-xl border border-slate-700 bg-slate-900 text-slate-100 p-5 shadow-2xl">
+      <div className="animate-modal-in relative w-full max-w-sm rounded-xl border border-slate-700 bg-slate-900 text-slate-100 p-5 shadow-lg">
         <div className="flex items-center gap-2 mb-2 text-amber-400">
           <AlertTriangle size={18} />
           <div className="text-sm font-bold">Tu sesión está por cerrarse</div>
@@ -831,35 +831,24 @@ async function actualizarFormatoTemperaturaHumedad(empresaKey, url) {
 /* ---------------------------------------------------------------- */
 /* AMBIENTACIÓN DINÁMICA DEL ÁREA DE CONTENIDO                        */
 /* ---------------------------------------------------------------- */
-// Fondo ambiental del panel principal (NO el sidebar) — reutiliza el mismo `theme`
-// que ya calcula themeOf(activeCompany) para el resto de la UI (accent, degradados),
-// así que cambiar de empresa reambienta el fondo sin ninguna lógica nueva de color.
-// Son manchas difuminadas de color sólido (no gradientes) para que el cambio entre
-// empresas transicione con un simple `transition-colors`, sin parpadeos.
+// Fondo del panel principal (NO el sidebar) — reutiliza el mismo `theme` que ya calcula
+// themeOf(activeCompany) para el resto de la UI, así que cambiar de empresa reambienta el
+// fondo sin ninguna lógica nueva de color. Una única capa de tinte muy sutil (no tres manchas
+// difuminadas superpuestas) más la marca de agua institucional.
 function AmbientBackground({ theme, dark }) {
   const isNeutral = theme.key === 'TODAS';
-  const c1 = isNeutral ? '#0EA5E9' : theme.solid; // "azul tenue" neutro, o color de marca
-  const c2 = isNeutral ? '#94A3B8' : theme.light; // "gris claro" neutro, o variante clara de marca
-  const c3 = isNeutral ? '#CBD5E1' : theme.dark;  // variante suave adicional, o variante oscura de marca
-  const op = dark ? 0.24 : 0.14; // intensidad baja — la legibilidad manda
+  const tinte = isNeutral ? '#0EA5E9' : theme.solid;
   // Marca de agua institucional — el mismo logo del login, grande y centrada en el área de
   // contenido. Vive aquí (y no en un componente nuevo) porque esta ya es la capa decorativa
   // que corre detrás de todo el contenido de MainApp: un único <img>, sin repetirse, sin
   // bloquear clics (pointer-events-none heredado del contenedor) y recortada por
-  // overflow-hidden si la ventana es más chica que el logo. Opacidad deliberadamente alta
-  // dentro de "sutil" (18–22%, no el 6–8% inicial) para que se identifique con claridad sin
-  // competir con el contenido; un poco más en modo oscuro para que siga siendo perceptible
-  // sobre el fondo sólido oscuro.
+  // overflow-hidden si la ventana es más chica que el logo.
   const logoOpacity = dark ? 0.22 : 0.18;
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <div className="absolute rounded-full transition-colors duration-500 ease-out"
-        style={{ width: '34rem', height: '34rem', top: '-10rem', right: '-8rem', backgroundColor: c1, opacity: op, filter: 'blur(95px)' }} />
-      <div className="absolute rounded-full transition-colors duration-500 ease-out"
-        style={{ width: '30rem', height: '30rem', bottom: '-12rem', left: '-8rem', backgroundColor: c2, opacity: op, filter: 'blur(100px)' }} />
-      <div className="absolute rounded-full transition-colors duration-500 ease-out"
-        style={{ width: '26rem', height: '26rem', top: '30%', left: '42%', backgroundColor: c3, opacity: op * 0.65, filter: 'blur(110px)' }} />
+      <div className="absolute inset-0 transition-colors duration-500 ease-out"
+        style={{ background: `radial-gradient(1100px 650px at 100% 0%, ${tinte}${dark ? '1a' : '0f'}, transparent 60%)` }} />
       <div className="absolute inset-0 flex items-center justify-center">
         <img src={logoIngenieriaClinica} alt=""
           style={{ width: 'min(112vw, 59rem)', height: 'min(112vw, 59rem)', objectFit: 'contain', opacity: logoOpacity, transition: 'opacity 500ms ease-out' }} />

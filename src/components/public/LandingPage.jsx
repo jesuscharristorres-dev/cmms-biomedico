@@ -28,9 +28,7 @@ const LANDING_STYLES = `
   .pig a:focus-visible, .pig button:focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
   @keyframes pig-rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
   @keyframes pig-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-  @keyframes pig-sweep { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
   @keyframes pig-flow { to { stroke-dashoffset: -24; } }
-  @keyframes pig-floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
   @keyframes pig-ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
   @keyframes pig-spin { to { transform: rotate(360deg); } }
   @keyframes pig-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(60px, -30px); } }
@@ -42,19 +40,16 @@ const LANDING_STYLES = `
      navegadores la animación simplemente corre una vez al cargar. */
   .pig-rv { animation: pig-rise .8s cubic-bezier(.2,.7,.2,1) both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
   .pig-fill { transform-origin: left center; animation: pig-fillx 1.4s cubic-bezier(.2,.7,.2,1) both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
-  .pig-btn { transition: transform .2s ease, box-shadow .25s ease, background-color .2s ease; }
-  .pig-btn:hover { transform: translateY(-2px); }
-  .pig-bp:hover { box-shadow: 0 12px 30px -8px rgba(37,99,235,.55), 0 0 0 4px rgba(47,143,209,.18); }
-  .pig-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .3s ease; }
-  .pig-lift:hover { transform: translateY(-6px); box-shadow: 0 30px 60px -30px rgba(37,99,235,.35); }
+  .pig-btn { transition: background-color .15s ease, border-color .15s ease; }
+  .pig-bp:hover { background-color: #1D4ED8; }
+  .pig-lift { transition: border-color .2s ease, box-shadow .2s ease; }
+  .pig-lift:hover { border-color: #94A3B8; box-shadow: 0 2px 8px -2px rgba(11,18,32,.1); }
   .pig-navl { transition: color .2s ease, background-color .2s ease; }
   .pig-navl:hover { color: #0B1220; background-color: #EEF2F7; }
   .pig-tab { transition: background-color .2s ease, color .2s ease; }
   .pig-tab:hover { background-color: rgba(37,99,235,.08); }
-  .pig-bi { transition: transform .4s cubic-bezier(.2,.7,.2,1), box-shadow .3s ease; }
-  .pig-ben { transition: background-color .3s ease; }
+  .pig-ben { transition: background-color .2s ease; }
   .pig-ben:hover { background-color: #F8FAFC; }
-  .pig-ben:hover .pig-bi { transform: translateY(-4px) rotate(-6deg) scale(1.08); box-shadow: 0 14px 28px -10px rgba(37,99,235,.45); }
   .pig-burger { display: none; }
   @media (max-width: 900px) { .pig-navlinks { display: none !important; } .pig-burger { display: flex !important; } }
   @media (max-width: 700px) { .pig-nucleo { aspect-ratio: 3 / 4 !important; } }
@@ -179,8 +174,6 @@ const BENEFICIOS = [
   { t: 'Escalabilidad por áreas y sedes', d: 'Nuevas sedes y áreas sin construir sistemas aparte.', Icon: TrendingUp },
   { t: 'Apoyo a la toma de decisiones', d: 'Reportes e indicadores listos cuando los necesitas.', Icon: ChartColumn },
 ];
-
-const ONDA_CTA = 'M0 110 ' + 'q87.5 -60 175 0 q87.5 60 175 0 '.repeat(4);
 
 // Datos del responsable legal — tomados del RUT de MACROMED S.A.S. (NIT 830.107.855-2),
 // cabeza del Grupo Empresarial MACROMED. Si el grupo define otra entidad como responsable
@@ -355,11 +348,11 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   const tabActiva = tabs.find((t) => t.id === tab) || tabs[0];
 
   const navBg = scrolled || menuOpen
-    ? { padding: '10px 0', background: 'rgba(255,255,255,.9)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', borderBottom: '1px solid #E2E8F0', boxShadow: '0 10px 30px -18px rgba(37,99,235,.35)' }
+    ? { padding: '10px 0', background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', borderBottom: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(11,18,32,.06)' }
     : { padding: '20px 0', background: 'rgba(255,255,255,0)', borderBottom: '1px solid transparent' };
 
-  const btnPrimario = { display: 'inline-flex', alignItems: 'center', gap: 10, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 16, padding: '16px 26px', borderRadius: 14, boxShadow: '0 10px 26px -10px rgba(37,99,235,.6)' };
-  const btnSecundario = { display: 'inline-flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#0B1220', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 16, padding: '15px 24px', borderRadius: 14, border: '1px solid #CBD5E1', boxShadow: '0 2px 6px rgba(11,18,32,.05)' };
+  const btnPrimario = { display: 'inline-flex', alignItems: 'center', gap: 10, background: '#2563EB', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 16, padding: '16px 26px', borderRadius: 14 };
+  const btnSecundario = { display: 'inline-flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#0B1220', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 16, padding: '15px 24px', borderRadius: 14, border: '1px solid #CBD5E1' };
   const contenedor = { maxWidth: 1240, margin: '0 auto', padding: '120px 24px' };
 
   return (
@@ -402,20 +395,16 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
       {/* ===== HERO ===== */}
       <section id="inicio" onMouseMove={onHeroMove} style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', background: 'radial-gradient(900px 520px at 80% 15%, rgba(37,99,235,.12), transparent 65%), radial-gradient(700px 420px at 5% 90%, rgba(47,143,209,.1), transparent 60%), linear-gradient(180deg, #F5F9FF, #FFFFFF)' }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, backgroundImage: 'linear-gradient(rgba(37,99,235,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.07) 1px, transparent 1px)', backgroundSize: '56px 56px', WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 80%)', maskImage: 'radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 80%)' }} />
-        <div aria-hidden="true" style={{ position: 'absolute', width: 420, height: 420, right: '8%', top: '10%', borderRadius: '50%', background: '#2F8FD1', opacity: 0.13, filter: 'blur(100px)', animation: 'pig-drift 16s ease-in-out infinite', zIndex: -1 }} />
 
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '150px 24px 110px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))', gap: 64, alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
             <span className="pig-rise" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 600, color: '#15803D', padding: '7px 14px 7px 10px', borderRadius: 999, background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
-              <span style={{ position: 'relative', width: 9, height: 9 }}>
-                <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#22C55E' }} />
-                <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#22C55E', animation: 'pig-ping 1.8s ease-out infinite' }} />
-              </span>
+              <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#22C55E' }} />
               Una plataforma para todas las áreas
             </span>
             <h1 style={{ ...H, margin: 0, fontWeight: 800, fontSize: 'clamp(40px, 4.6vw, 64px)', lineHeight: 1.04, letterSpacing: '-0.035em', color: '#0B1220' }}>
               <span className="pig-rise" style={{ display: 'block', animationDelay: '.1s' }}>Toda tu gestión empresarial.</span>
-              <span className="pig-rise" style={{ display: 'block', animationDelay: '.25s', background: 'linear-gradient(90deg, #1D4ED8, #2563EB 45%, #0891B2)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>En un solo lugar.</span>
+              <span className="pig-rise" style={{ display: 'block', animationDelay: '.25s', color: '#2563EB' }}>En un solo lugar.</span>
             </h1>
             <p className="pig-rise" style={{ margin: 0, fontSize: 19, lineHeight: 1.65, color: '#475569', maxWidth: '34em', animationDelay: '.4s' }}>
               Centraliza los procesos de biomédica, talento humano, seguridad y salud en el trabajo y calidad desde una plataforma diseñada para mejorar el control, la trazabilidad y la eficiencia.
@@ -433,7 +422,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           {/* Panel ilustrativo del inicio de la plataforma (datos de demostración). */}
           <div className="pig-rise" role="img" aria-label="Vista ilustrativa del inicio de la plataforma con datos de demostración" style={{ position: 'relative', perspective: 1600, animationDelay: '.35s' }}>
             <div style={{ transformStyle: 'preserve-3d', transition: 'transform .6s cubic-bezier(.2,.7,.2,1)', transform: mockTransform }}>
-              <div style={{ borderRadius: 20, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 50px 100px -40px rgba(37,99,235,.4), 0 0 0 1px rgba(37,99,235,.05)', overflow: 'hidden' }}>
+              <div style={{ borderRadius: 20, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 24px -8px rgba(15,23,42,.15)', overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '13px 18px', borderBottom: '1px solid #EEF2F7' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ display: 'flex', gap: 6 }}>{[0, 1, 2].map((k) => <span key={k} style={{ width: 10, height: 10, borderRadius: '50%', background: '#E2E8F0' }} />)}</span>
@@ -503,10 +492,10 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               </div>
             </div>
             <div className="hidden sm:block" style={{ position: 'absolute', right: -14, top: -22, ...parallax(-30) }}>
-              <TarjetaFlotante delay="2s" dur="5s" icono={<Check size={17} strokeWidth={2.5} />} fondo="#DCFCE7" color="#15803D" titulo="Permisos actualizados" sub="Núcleo común" />
+              <TarjetaFlotante delay="2s" icono={<Check size={17} strokeWidth={2.5} />} fondo="#DCFCE7" color="#15803D" titulo="Permisos actualizados" sub="Núcleo común" />
             </div>
             <div className="hidden sm:block" style={{ position: 'absolute', left: -26, bottom: -18, ...parallax(26) }}>
-              <TarjetaFlotante delay="2.3s" dur="6s" icono={<Clock size={17} />} fondo="#FEF3C7" color="#B45309" titulo="Nuevas áreas en camino" sub="SST y Calidad" />
+              <TarjetaFlotante delay="2.3s" icono={<Clock size={17} />} fondo="#FEF3C7" color="#B45309" titulo="Nuevas áreas en camino" sub="SST y Calidad" />
             </div>
           </div>
         </div>
@@ -525,7 +514,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
                 const on = m.id === moduloSel;
                 return (
                   <button key={m.id} type="button" onClick={() => setModuloSel(m.id)} aria-pressed={on} className="pig-lift"
-                    style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 16, padding: 22, borderRadius: 20, minHeight: 150, background: '#FFFFFF', border: `1.5px solid ${on ? m.c2 : '#E2E8F0'}`, boxShadow: on ? `0 0 0 4px ${m.c2}22, 0 24px 48px -28px rgba(37,99,235,.4)` : '0 1px 2px rgba(11,18,32,.05)' }}>
+                    style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 16, padding: 22, borderRadius: 20, minHeight: 150, background: '#FFFFFF', border: `1.5px solid ${on ? m.c2 : '#E2E8F0'}`, boxShadow: on ? `0 0 0 3px ${m.c2}1A` : 'none' }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, width: '100%' }}>
                       <span style={{ width: 44, height: 44, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', color: m.c2, background: `${m.c2}14`, border: `1px solid ${m.c2}33` }}><m.Icon size={22} aria-hidden="true" /></span>
                       <EstadoBadge live={m.live} />
@@ -539,9 +528,9 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               })}
             </div>
 
-            <div key={sel.id} className="pig-pop" style={{ borderRadius: 24, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 30px 60px -36px rgba(37,99,235,.35)', padding: 32, display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <div key={sel.id} className="pig-pop" style={{ borderRadius: 24, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 24px -8px rgba(15,23,42,.1)', padding: 32, display: 'flex', flexDirection: 'column', gap: 22 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <span style={{ width: 56, height: 56, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', color: '#FFFFFF', background: sel.c2, boxShadow: `0 14px 28px -12px ${sel.c2}` }}><sel.Icon size={26} aria-hidden="true" /></span>
+                <span style={{ width: 56, height: 56, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', color: '#FFFFFF', background: sel.c2 }}><sel.Icon size={26} aria-hidden="true" /></span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ ...H, fontWeight: 800, fontSize: 26, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{sel.name}</span>
                   <span style={{ alignSelf: 'flex-start', fontSize: 13, fontWeight: 700, padding: '4px 10px', borderRadius: 999, ...(sel.live ? { color: '#15803D', background: '#DCFCE7' } : { color: '#B45309', background: '#FEF3C7' }) }}>
@@ -593,14 +582,14 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             })}
           </div>
 
-          <div className="pig-rv" style={{ borderRadius: 24, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 40px 80px -40px rgba(37,99,235,.3)', overflow: 'hidden', display: 'flex', flexWrap: 'wrap' }}>
+          <div className="pig-rv" style={{ borderRadius: 24, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 24px -8px rgba(15,23,42,.1)', overflow: 'hidden', display: 'flex', flexWrap: 'wrap' }}>
             <div role="tablist" aria-label={`Secciones del módulo ${demoMeta.name}`} style={{ flex: '1 1 220px', maxWidth: '100%', background: '#F8FAFC', borderRight: '1px solid #E2E8F0', padding: '18px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B', padding: '6px 12px 10px' }}>{demoMeta.name}</span>
               {tabs.map((t) => {
                 const on = t.id === tabActiva.id;
                 return (
                   <button key={t.id} type="button" role="tab" aria-selected={on} className="pig-tab" onClick={() => setTab(t.id)}
-                    style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, fontSize: 15, fontWeight: on ? 700 : 500, ...(on ? { background: '#FFFFFF', color: '#1D4ED8', boxShadow: '0 6px 16px -10px rgba(37,99,235,.5), inset 3px 0 0 #2563EB' } : { color: '#475569' }) }}>
+                    style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, fontSize: 15, fontWeight: on ? 700 : 500, ...(on ? { background: '#FFFFFF', color: '#1D4ED8', boxShadow: 'inset 3px 0 0 #2563EB' } : { color: '#475569' }) }}>
                     <t.Icon size={18} aria-hidden="true" />{t.name}
                   </button>
                 );
@@ -637,7 +626,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             <ol style={{ position: 'relative', margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 32 }}>
               {PASOS.map(({ n, t, d, Icon }) => (
                 <li key={n} className="pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                  <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #2563EB, #2F8FD1)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 32px -12px rgba(37,99,235,.55), 0 0 0 8px #FFFFFF' }}><Icon size={28} aria-hidden="true" /></span>
+                  <span style={{ width: 64, height: 64, borderRadius: 20, background: '#2563EB', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={28} aria-hidden="true" /></span>
                   <span style={{ fontSize: 14, fontWeight: 700, color: '#2563EB' }}>Paso {n}</span>
                   <span style={{ ...H, fontWeight: 800, fontSize: 28, letterSpacing: '-0.02em' }}>{t}</span>
                   <span style={{ fontSize: 17, lineHeight: 1.6, color: '#475569', maxWidth: '22em' }}>{d}</span>
@@ -657,9 +646,9 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           </div>
           <div className="pig-rv" style={{ position: 'relative', minHeight: 360 }}>
             <img src="/landing/tecnico-desfibrilador.jpg" alt="Técnico biomédico revisando un desfibrilador y un analizador de equipos en el taller"
-              style={{ position: 'absolute', left: 0, top: 0, width: '78%', borderRadius: 22, boxShadow: '0 40px 80px -40px rgba(11,18,32,.45)', border: '1px solid #E2E8F0' }} />
+              style={{ position: 'absolute', left: 0, top: 0, width: '78%', borderRadius: 22, boxShadow: '0 4px 20px -6px rgba(11,18,32,.2)', border: '1px solid #E2E8F0' }} />
             <img src="/landing/tecnico-bomba-infusion.jpg" alt="Técnico biomédico calibrando una bomba de infusión con un multímetro y una llave de torque"
-              style={{ position: 'absolute', right: 0, bottom: 0, width: '58%', borderRadius: 18, boxShadow: '0 30px 60px -28px rgba(11,18,32,.5)', border: '4px solid #F8FAFC' }} />
+              style={{ position: 'absolute', right: 0, bottom: 0, width: '58%', borderRadius: 18, boxShadow: '0 4px 16px -4px rgba(11,18,32,.25)', border: '4px solid #F8FAFC' }} />
           </div>
         </div>
       </section>
@@ -679,8 +668,8 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
               ))}
             </svg>
             <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'clamp(170px, 30%, 300px)', aspectRatio: '1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: '-8%', borderRadius: '50%', border: '1.5px dashed rgba(37,99,235,.35)', animation: 'pig-spin 40s linear infinite' }} />
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'radial-gradient(circle at 30% 25%, #3B82F6, #1D4ED8 60%, #0E7490)', boxShadow: '0 30px 60px -20px rgba(37,99,235,.55), 0 0 0 10px rgba(255,255,255,.7), 0 0 0 11px rgba(37,99,235,.15)' }} />
+              <div aria-hidden="true" style={{ position: 'absolute', inset: '-8%', borderRadius: '50%', border: '1.5px dashed rgba(37,99,235,.3)' }} />
+              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#1D4ED8', boxShadow: '0 0 0 8px #FFFFFF' }} />
               <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', padding: '14%' }}>
                 <span style={{ ...H, fontWeight: 800, fontSize: 'clamp(15px, 2vw, 22px)', color: '#FFFFFF', lineHeight: 1.1 }}>Núcleo común</span>
                 <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 4 }}>
@@ -690,7 +679,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
             </div>
             {MODULOS.map((m) => (
               <div key={m.id} style={{ position: 'absolute', ...m.pos, transform: 'translate(-50%, -50%)', width: 'clamp(132px, 24%, 230px)' }}>
-                <div className="pig-lift" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, background: '#FFFFFF', ...(m.live ? { border: '1.5px solid #2F8FD1', boxShadow: '0 14px 32px -18px rgba(47,143,209,.4)' } : { border: '1.5px dashed #CBD5E1', boxShadow: '0 10px 24px -18px rgba(11,18,32,.3)' }) }}>
+                <div className="pig-lift" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, background: '#FFFFFF', boxShadow: '0 2px 8px -2px rgba(11,18,32,.08)', ...(m.live ? { border: '1.5px solid #2F8FD1' } : { border: '1.5px dashed #CBD5E1' }) }}>
                   <span style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(m.live ? { color: '#FFFFFF', background: '#0891B2' } : { color: m.c2, background: `${m.c2}14` }) }}><m.Icon size={18} aria-hidden="true" /></span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                     <span style={{ fontWeight: 700, fontSize: 'clamp(12px, 1.4vw, 15px)' }}>{m.short}</span>
@@ -710,7 +699,7 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', borderTop: '1px solid #E2E8F0', borderLeft: '1px solid #E2E8F0', background: '#FFFFFF' }}>
             {BENEFICIOS.map(({ t, d, Icon }) => (
               <div key={t} className="pig-ben pig-rv" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 32, borderRight: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
-                <span className="pig-bi" style={{ width: 52, height: 52, borderRadius: 16, background: 'linear-gradient(135deg, #EFF6FF, #ECFEFF)', border: '1px solid #DBEAFE', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={24} aria-hidden="true" /></span>
+                <span style={{ width: 52, height: 52, borderRadius: 16, background: '#EFF6FF', border: '1px solid #DBEAFE', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={24} aria-hidden="true" /></span>
                 <span style={{ ...H, fontWeight: 700, fontSize: 21, letterSpacing: '-0.01em' }}>{t}</span>
                 <span style={{ fontSize: 16, lineHeight: 1.6, color: '#475569' }}>{d}</span>
               </div>
@@ -721,16 +710,12 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
 
       {/* ===== CTA FINAL ===== */}
       <section id="acceso" style={{ background: '#F8FAFC', padding: '0 24px 110px' }}>
-        <div className="pig-rv" style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', maxWidth: 1240, margin: '0 auto', borderRadius: 32, background: 'linear-gradient(120deg, #1D4ED8, #2563EB 45%, #0E7490)', color: '#FFFFFF', boxShadow: '0 40px 80px -40px rgba(37,99,235,.6)' }}>
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'radial-gradient(500px 260px at 85% 10%, rgba(47,143,209,.16), transparent 70%)' }} />
-          <svg viewBox="0 0 1400 200" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 20, width: '100%', height: 150, zIndex: -1, opacity: 0.35 }}>
-            <path d={ONDA_CTA} pathLength="1000" fill="none" stroke="#FFFFFF" strokeWidth="2" vectorEffect="non-scaling-stroke" style={{ strokeDasharray: '650 350', animation: 'pig-sweep 6s linear infinite' }} />
-          </svg>
+        <div className="pig-rv" style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden', maxWidth: 1240, margin: '0 auto', borderRadius: 32, background: '#1D4ED8', color: '#FFFFFF' }}>
           <div style={{ maxWidth: 820, margin: '0 auto', padding: 'clamp(56px, 8vw, 104px) 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 22 }}>
             <h2 style={{ ...H, margin: 0, fontWeight: 800, fontSize: 'clamp(34px, 4.8vw, 60px)', lineHeight: 1.05, letterSpacing: '-0.035em' }}>Tu organización, más conectada y bajo control.</h2>
             <p style={{ margin: 0, fontSize: 19, fontWeight: 500, lineHeight: 1.6 }}>Accede a tus herramientas de gestión desde un solo lugar.</p>
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              <button type="button" onClick={abrirSelector} className="pig-btn" style={{ ...btnPrimario, background: '#FFFFFF', color: '#1D4ED8', fontSize: 17, padding: '18px 34px', boxShadow: '0 20px 40px -16px rgba(11,18,32,.45)' }}>
+              <button type="button" onClick={abrirSelector} className="pig-btn" style={{ ...btnPrimario, background: '#FFFFFF', color: '#1D4ED8', fontSize: 17, padding: '18px 34px' }}>
                 Iniciar sesión <ArrowRight size={18} aria-hidden="true" />
               </button>
               <button type="button" onClick={onReportarFalla} className="pig-btn" style={{ ...btnSecundario, background: 'rgba(255,255,255,.1)', color: '#FFFFFF', border: '1.5px solid rgba(255,255,255,.55)', boxShadow: 'none', padding: '17px 28px', fontSize: 17 }}>
@@ -794,7 +779,7 @@ function SelectorModulos({ onClose, onElegir }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(11,18,32,.45)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, animation: 'pig-pop .25s ease both' }}>
       <div role="dialog" aria-modal="true" aria-labelledby="pig-selector-titulo" onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 640, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 40px 100px -30px rgba(11,18,32,.6)', padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        style={{ width: '100%', maxWidth: 640, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 16px 40px -16px rgba(11,18,32,.3)', padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h2 id="pig-selector-titulo" style={{ ...H, margin: 0, fontWeight: 800, fontSize: 26, letterSpacing: '-0.02em' }}>¿A qué módulo quieres ingresar?</h2>
@@ -810,7 +795,7 @@ function SelectorModulos({ onClose, onElegir }) {
               onClick={m.live ? () => onElegir(m.id) : undefined} className={m.live ? 'pig-lift' : undefined}
               aria-label={m.live ? `${m.name}: iniciar sesión` : `${m.name}: en desarrollo, aún no disponible`}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: m.live ? 'pointer' : 'not-allowed', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: 18, animation: `pig-pop .35s ease ${(0.05 + i * 0.06).toFixed(2)}s both`,
-                ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #2F8FD1', boxShadow: '0 16px 36px -22px rgba(8,145,178,.45)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>
+                ...(m.live ? { background: '#FFFFFF', border: '1.5px solid #2F8FD1', boxShadow: '0 2px 8px -2px rgba(8,145,178,.2)' } : { background: '#F8FAFC', border: '1.5px dashed #CBD5E1' }) }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <span style={{ width: 42, height: 42, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(m.live ? { color: '#FFFFFF', background: m.c2 } : { color: '#94A3B8', background: '#EEF2F7' }) }}><m.Icon size={21} aria-hidden="true" /></span>
                 <EstadoBadge live={m.live} />
@@ -852,7 +837,7 @@ function ModalLegal({ doc, onClose }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(11,18,32,.45)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, animation: 'pig-pop .25s ease both' }}>
       <div role="dialog" aria-modal="true" aria-labelledby="pig-legal-titulo" onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 720, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 40px 100px -30px rgba(11,18,32,.6)', padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        style={{ width: '100%', maxWidth: 720, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 24, boxShadow: '0 16px 40px -16px rgba(11,18,32,.3)', padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
           <h2 id="pig-legal-titulo" style={{ ...H, margin: 0, fontWeight: 800, fontSize: 24, letterSpacing: '-0.02em' }}>{data.titulo}</h2>
           <button ref={cerrarBoton} type="button" onClick={onClose} aria-label="Cerrar" style={{ width: 40, height: 40, flex: 'none', borderRadius: 12, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#0B1220', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -874,9 +859,9 @@ function ModalLegal({ doc, onClose }) {
   );
 }
 
-function TarjetaFlotante({ delay, dur, icono, fondo, color, titulo, sub }) {
+function TarjetaFlotante({ delay, icono, fondo, color, titulo, sub }) {
   return (
-    <div style={{ animation: `pig-floaty ${dur} ease-in-out infinite, pig-pop .6s ease ${delay} both`, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 24px 50px -20px rgba(37,99,235,.4)' }}>
+    <div style={{ animation: `pig-pop .6s ease ${delay} both`, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px -4px rgba(15,23,42,.15)' }}>
       <span style={{ width: 32, height: 32, borderRadius: 10, background: fondo, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">{icono}</span>
       <span style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontWeight: 700, fontSize: 13 }}>{titulo}</span>

@@ -45,12 +45,9 @@ function MarcaAmbiental({ size = 36, accentGradient }) {
 }
 
 function Fondo({ dark, accent }) {
-  const op = dark ? 0.22 : 0.13;
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <div className="absolute rounded-full" style={{ width: '34rem', height: '34rem', top: '-10rem', right: '-8rem', backgroundColor: shade(accent, 0.3), opacity: op, filter: 'blur(95px)' }} />
-      <div className="absolute rounded-full" style={{ width: '30rem', height: '30rem', bottom: '-12rem', left: '-8rem', backgroundColor: shade(accent, 0.5), opacity: op, filter: 'blur(100px)' }} />
-      <div className="absolute rounded-full" style={{ width: '26rem', height: '26rem', top: '30%', left: '42%', backgroundColor: accent, opacity: op * 0.6, filter: 'blur(110px)' }} />
+      <div className="absolute inset-0" style={{ background: `radial-gradient(1100px 650px at 100% 0%, ${accent}${dark ? '1a' : '0f'}, transparent 60%)` }} />
     </div>
   );
 }
