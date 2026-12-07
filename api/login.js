@@ -24,7 +24,7 @@ import {
   isLoginLocked, recordFailedLogin, resetFailedLogins, getClientIp,
 } from '../lib/auth.js';
 import { verifyPassword, DUMMY_HASH } from '../lib/password.js';
-import { findUsuarioByLogin, usuarioPublico, empresaIdsDe } from '../lib/usuarios.js';
+import { findUsuarioByLogin, usuarioPublico, empresaIdsDe, modulosDe, MODULOS } from '../lib/usuarios.js';
 import { getEmpresa, listEmpresas } from '../lib/empresas.js';
 import { ensureSchema } from '../lib/migrations.js';
 import { sendError, methodNotAllowed } from '../lib/http.js';
@@ -76,9 +76,15 @@ export default async function handler(req, res) {
   if (req.query?.action === 'logout') return logout(req, res);
   if (req.query?.action === 'switch-empresa') return switchEmpresa(req, res);
 
-  const { user, pass, remember } = req.body || {};
+  const { user, pass, remember, modulo } = req.body || {};
   if (typeof user !== 'string' || typeof pass !== 'string' || !user.trim() || !pass) {
     return sendError(res, 400, CREDENCIALES_INVALIDAS);
+  }
+  // `modulo`: la pantalla de login DESDE LA QUE se intenta entrar (biomedica/rrhh/ambiental).
+  // Opcional por compatibilidad (scripts/pruebas que no lo mandan), pero si viene, debe ser uno
+  // de los módulos reales — nunca un valor arbitrario del cliente.
+  if (modulo !== undefined && (typeof modulo !== 'string' || !MODULOS.includes(modulo))) {
+    return sendError(res, 400, 'Módulo no válido.');
   }
   const identificador = user.trim().slice(0, 160);
 
@@ -102,6 +108,22 @@ export default async function handler(req, res) {
     if (usuario.estado !== 'activo') {
       return sendError(res, 403, 'Tu usuario está inactivo. Contacta al administrador.');
     }
+
+    // Autorización por módulo: el usuario puede ser real y estar activo, pero no tener acceso
+    // al módulo DESDE CUYA pantalla de login se autenticó. Se verifica aquí, ANTES de crear la
+    // sesión — si no tiene ese módulo, no se le entrega ninguna sesión (no "cae" a otro módulo
+    // al que sí tenga acceso; eso lo decide el usuario volviendo a la pantalla correcta, nunca
+    // el servidor en su lugar).
+    const modulosUsuario = modulosDe(usuario);
+    if (!modulosUsuario.length) {
+      return sendError(res, 403, 'Tu cuenta no tiene ningún módulo asignado. Contacta al administrador.');
+    }
+    if (modulo && !modulosUsuario.includes(modulo)) {
+      return sendError(res, 403, 'Tu cuenta no tiene permisos para acceder a este módulo.', {
+        codigo: 'MODULO_NO_AUTORIZADO', modulo, modulosDisponibles: modulosUsuario,
+      });
+    }
+
     // La sesión arranca en la PRIMERA de sus empresas asignadas que siga existiendo y
     // activa (puede tener varias — ver empresaIdsDe); si ninguna lo está, no puede entrar.
     let primeraEmpresaActiva = null;

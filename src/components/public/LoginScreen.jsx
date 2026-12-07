@@ -1,7 +1,7 @@
 // src/components/public/LoginScreen.jsx
 import { useState } from 'react';
 import {
-  User, Eye, EyeOff, Lock, ArrowRight, ArrowLeft, Wrench, ShieldCheck, AlertTriangle, Stethoscope, Handshake,
+  User, Eye, EyeOff, Lock, ArrowRight, ArrowLeft, Wrench, ShieldCheck, ShieldOff, AlertTriangle, Stethoscope, Handshake,
   Briefcase, Users, Award, Coins, TrendingUp, HeartHandshake, CalendarClock, ClipboardList,
   Syringe, Monitor, TestTube, Dna, Droplet, Thermometer, Activity, Cpu,
   Leaf, Recycle, TreePine, Trash2, FileText, Truck,
@@ -57,6 +57,7 @@ const LOGIN_SCREEN_STYLES = `
 // a Biomédica y RRHH, extendido a Gestión Ambiental en vez de reutilizar la de Biomédica.
 const TEMAS = {
   biomedica: {
+    etiqueta: 'Biomédica',
     titulo: 'de Equipos Biomédicos', nombre: 'CMMS BIOMÉDICA',
     fondoPanel: 'linear-gradient(160deg, #D7E6EF 0%, #B9D1E0 50%, #A9C3D4 100%)',
     colorBienvenido: '#173B6C', colorTitulo: '#173B6C', colorLinea: '#173B6C',
@@ -75,6 +76,7 @@ const TEMAS = {
     ],
   },
   rrhh: {
+    etiqueta: 'Gestión Humana',
     titulo: 'del Talento Humano', nombre: 'GESTIÓN HUMANA',
     fondoPanel: 'linear-gradient(160deg, #E9D4BE 0%, #D8B894 50%, #C9A478 100%)',
     colorBienvenido: '#9A3412', colorTitulo: '#7C2D12', colorLinea: '#9A3412',
@@ -93,6 +95,7 @@ const TEMAS = {
     ],
   },
   ambiental: {
+    etiqueta: 'Gestión Ambiental',
     titulo: 'Ambiental', nombre: 'GESTIÓN AMBIENTAL',
     fondoPanel: 'linear-gradient(160deg, #D7ECD9 0%, #BBDCC0 50%, #9FCCA8 100%)',
     colorBienvenido: '#166534', colorTitulo: '#14532D', colorLinea: '#166534',
@@ -112,7 +115,11 @@ const TEMAS = {
   },
 };
 
-export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, modulo = 'biomedica' }) {
+// `accesoNegadoInicial`: AppInner lo pasa en true cuando una sesión YA autenticada queda en
+// un módulo para el que no tiene permiso (p. ej. estado local desactualizado/manipulado) —
+// mismo mensaje que si lo hubiera descubierto el propio formulario de login, sin necesitar
+// credenciales de nuevo.
+export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, modulo = 'biomedica', accesoNegadoInicial = false }) {
   const tema = TEMAS[modulo] || TEMAS.biomedica;
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
@@ -123,6 +130,11 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
   const [error, setError] = useState(notice || '');
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  // Pantalla de "módulo no autorizado" — reemplaza el formulario (no es un error inline más)
+  // porque no se resuelve escribiendo de nuevo la contraseña: el usuario simplemente no tiene
+  // ese módulo asignado. `setAccesoDenegado(false)` ("Volver a intentar") regresa al formulario
+  // normal de este mismo módulo, por si el administrador le dio el permiso mientras tanto.
+  const [accesoDenegado, setAccesoDenegado] = useState(accesoNegadoInicial);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -132,11 +144,15 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: user.trim(), pass, remember }),
+        body: JSON.stringify({ user: user.trim(), pass, remember, modulo }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'Usuario o contraseña incorrectos');
+        if (data.details?.codigo === 'MODULO_NO_AUTORIZADO') {
+          setAccesoDenegado(true);
+        } else {
+          setError(data.error || 'Usuario o contraseña incorrectos');
+        }
         setSubmitting(false);
         return;
       }
@@ -259,69 +275,88 @@ export default function LoginScreen({ notice, onLogin, onReportarFalla, onBack, 
                 <ArrowLeft size={14} /> Volver al inicio
               </button>
             )}
-            <div className="text-xl font-bold tracking-wide text-center" style={{ color: tema.colorAccion }}>{tema.nombre}</div>
-            <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
-
-            <form onSubmit={submit} className="space-y-4">
+            {accesoDenegado ? (
               <div className="login-field-in">
-                <label className="text-3xs uppercase tracking-wide text-slate-500 font-semibold">Usuario o correo</label>
-                <div className="relative mt-1.5">
-                  <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="login-user" name="username" autoComplete="username"
-                    autoFocus value={user} onChange={e => { setUser(e.target.value); setError(''); }}
-                    className="login-input login-fast w-full rounded-xl pl-10 pr-3 py-3 text-sm border text-slate-800 outline-none"
-                  />
+                <div className="rounded-full flex items-center justify-center mx-auto mb-4" style={{ width: 56, height: 56, background: '#FEE2E2', color: '#DC2626' }}>
+                  <ShieldOff size={26} />
                 </div>
-              </div>
-
-              <div className="login-field-in" style={{ animationDelay: '.06s' }}>
-                <label className="text-3xs uppercase tracking-wide text-slate-500 font-semibold">Contraseña</label>
-                <div className="relative mt-1.5">
-                  <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="login-pass" name="password" autoComplete="current-password"
-                    type={showPass ? 'text' : 'password'} value={pass} onChange={e => { setPass(e.target.value); setError(''); }}
-                    className="login-input login-fast w-full rounded-xl pl-10 pr-10 py-3 text-sm border text-slate-800 outline-none"
-                  />
-                  <button type="button" onClick={() => setShowPass(s => !s)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="login-fast absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-slate-500 select-none cursor-pointer">
-                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded border-slate-300 accent-[#2F8FD1]" />
-                Mantener sesión iniciada
-              </label>
-
-              {error && (
-                <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5">
-                  <AlertTriangle size={13} className="shrink-0" /> {error}
-                </div>
-              )}
-
-              <button type="submit" disabled={submitting} style={{ background: tema.colorAccion }}
-                className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-70">
-                {submitting ? 'Iniciando sesión…' : <>Iniciar sesión <ArrowRight size={15} className="login-btn-arrow" /></>}
-              </button>
-            </form>
-
-            {/* Reportar falla es del área biomédica (equipos), no de Gestión Humana ni Ambiental. */}
-            {modulo === 'biomedica' && (
-              <>
-                <div className="flex items-center gap-2 mt-5 mb-1">
-                  <div className="flex-1 h-px bg-slate-200" />
-                  <span className="text-3xs uppercase tracking-wide text-slate-400 font-semibold">¿Eres coordinador de sede?</span>
-                  <div className="flex-1 h-px bg-slate-200" />
-                </div>
-
-                <button onClick={onReportarFalla} type="button"
-                  className="login-fast login-btn-report w-full mt-2 rounded-xl py-3 text-sm font-bold text-white flex items-center justify-center gap-2">
-                  <Wrench size={16} /> Reportar una falla de equipo
+                <h2 className="text-lg font-bold text-center text-slate-800">Acceso no autorizado al módulo</h2>
+                <p className="text-sm text-slate-500 text-center mt-2 leading-relaxed">
+                  Tu cuenta no tiene permisos para acceder al módulo de <strong>{tema.etiqueta}</strong>. Actualmente tienes acceso a otros módulos de la plataforma. Si consideras que esto es un error, contacta al administrador de tu organización.
+                </p>
+                <button type="button" onClick={() => { setAccesoDenegado(false); setUser(''); setPass(''); }}
+                  style={{ background: tema.colorAccion }}
+                  className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 mt-6">
+                  Volver al inicio de sesión de {tema.etiqueta}
                 </button>
+              </div>
+            ) : (
+              <>
+                <div className="text-xl font-bold tracking-wide text-center" style={{ color: tema.colorAccion }}>{tema.nombre}</div>
+                <p className="text-xs text-slate-400 mt-1 mb-7 text-center">Inicie sesión para continuar.</p>
+
+                <form onSubmit={submit} className="space-y-4">
+                  <div className="login-field-in">
+                    <label className="text-3xs uppercase tracking-wide text-slate-500 font-semibold">Usuario o correo</label>
+                    <div className="relative mt-1.5">
+                      <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="login-user" name="username" autoComplete="username"
+                        autoFocus value={user} onChange={e => { setUser(e.target.value); setError(''); }}
+                        className="login-input login-fast w-full rounded-xl pl-10 pr-3 py-3 text-sm border text-slate-800 outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="login-field-in" style={{ animationDelay: '.06s' }}>
+                    <label className="text-3xs uppercase tracking-wide text-slate-500 font-semibold">Contraseña</label>
+                    <div className="relative mt-1.5">
+                      <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="login-pass" name="password" autoComplete="current-password"
+                        type={showPass ? 'text' : 'password'} value={pass} onChange={e => { setPass(e.target.value); setError(''); }}
+                        className="login-input login-fast w-full rounded-xl pl-10 pr-10 py-3 text-sm border text-slate-800 outline-none"
+                      />
+                      <button type="button" onClick={() => setShowPass(s => !s)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        className="login-fast absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs text-slate-500 select-none cursor-pointer">
+                    <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-slate-300 accent-[#2F8FD1]" />
+                    Mantener sesión iniciada
+                  </label>
+
+                  {error && (
+                    <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5">
+                      <AlertTriangle size={13} className="shrink-0" /> {error}
+                    </div>
+                  )}
+
+                  <button type="submit" disabled={submitting} style={{ background: tema.colorAccion }}
+                    className="login-btn-primary w-full rounded-xl py-3 text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-70">
+                    {submitting ? 'Iniciando sesión…' : <>Iniciar sesión <ArrowRight size={15} className="login-btn-arrow" /></>}
+                  </button>
+                </form>
+
+                {/* Reportar falla es del área biomédica (equipos), no de Gestión Humana ni Ambiental. */}
+                {modulo === 'biomedica' && (
+                  <>
+                    <div className="flex items-center gap-2 mt-5 mb-1">
+                      <div className="flex-1 h-px bg-slate-200" />
+                      <span className="text-3xs uppercase tracking-wide text-slate-400 font-semibold">¿Eres coordinador de sede?</span>
+                      <div className="flex-1 h-px bg-slate-200" />
+                    </div>
+
+                    <button onClick={onReportarFalla} type="button"
+                      className="login-fast login-btn-report w-full mt-2 rounded-xl py-3 text-sm font-bold text-white flex items-center justify-center gap-2">
+                      <Wrench size={16} /> Reportar una falla de equipo
+                    </button>
+                  </>
+                )}
               </>
             )}
 

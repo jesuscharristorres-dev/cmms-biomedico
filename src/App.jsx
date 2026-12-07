@@ -1726,6 +1726,13 @@ function AppInner() {
   const [moduloElegido, setModuloElegido] = useState(leerModuloGuardado);
   const [moduloActivo, setModuloActivo] = useState(null);
   const elegirModulo = (m) => { setModuloElegido(m); setModuloActivo(null); guardarModulo(m); };
+  // Módulo que el usuario autenticado está pidiendo ver, y si de verdad tiene permiso para él
+  // — se calcula aquí (no solo más abajo) porque también lo necesita el efecto de abajo, que
+  // cierra la sesión en vez de "caer" silenciosamente a otro módulo cuando no coinciden (p. ej.
+  // localStorage desactualizado o el administrador le quitó ese módulo en otra pestaña).
+  const permitidosModulo = user ? modulosDeUsuario(user) : [];
+  const deseadoModulo = moduloActivo || moduloElegido;
+  const moduloAutorizado = !user || permitidosModulo.includes(deseadoModulo);
   // Aviso de cierre por inactividad y mensaje que se muestra luego en LoginScreen.
   const [sessionWarning, setSessionWarning] = useState(false);
   const [warningSegundos, setWarningSegundos] = useState(IDLE_WARNING_MS / 1000);
@@ -1803,6 +1810,18 @@ function AppInner() {
     onTimeout: () => cerrarSesion('Tu sesión se cerró automáticamente por inactividad.'),
   });
 
+  // Nunca se "cae" en silencio a otro módulo: si el módulo pedido no es uno de los asignados al
+  // usuario, se cierra la sesión y se vuelve al login con un aviso — la elección de a qué
+  // módulo entrar es siempre del usuario (o de /api/login al autenticar), nunca del cliente.
+  // Reutiliza el mismo evento/listener de "cmms:unauthorized" de arriba (que sí hace el
+  // cerrarSesion real) en vez de llamarlo aquí directamente, para no disparar un setState
+  // síncrono dentro del cuerpo del efecto.
+  useEffect(() => {
+    if (authed && user && !moduloAutorizado) {
+      window.dispatchEvent(new Event('cmms:unauthorized'));
+    }
+  }, [authed, user, moduloAutorizado]);
+
   // Cuenta regresiva SOLO visual del aviso (el cierre real lo dispara useInactivityLogout).
   useEffect(() => {
     if (!sessionWarning) return undefined;
@@ -1841,9 +1860,12 @@ function AppInner() {
   }
 
   const readOnly = user.role === 'LECTURA';
-  const permitidos = modulosDeUsuario(user);
-  const deseado = moduloActivo || moduloElegido;
-  const modulo = permitidos.includes(deseado) ? deseado : permitidos[0];
+  // El efecto de arriba ya está cerrando la sesión en este mismo instante — no se monta ningún
+  // módulo mientras tanto (ver comentario en ese efecto: nunca se cae a otro módulo en su lugar).
+  if (!moduloAutorizado) {
+    return <div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Redirigiendo…</div>;
+  }
+  const modulo = deseadoModulo;
   return (
     <AuthUserContext.Provider value={user}>
       <ReadOnlyContext.Provider value={readOnly}>
