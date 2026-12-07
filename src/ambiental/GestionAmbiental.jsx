@@ -60,6 +60,31 @@ function Kpi({ t, label, valor, sub, color, icono: Icono }) {
 /* ---------------------------------------------------------------- */
 /* INICIO — tablero de Gestión Ambiental                              */
 /* ---------------------------------------------------------------- */
+function ComparacionSedes({ t, empresa, sede, accent }) {
+  // Solo aplica con una empresa concreta y sin una sede ya elegida (si ya se filtró a una sede
+  // no hay nada que comparar). Datos 100% reales — una sede sin problemas aparece con ceros,
+  // nunca se omite ni se inventa una cifra.
+  const { datos: porSede, error } = useDatos(
+    () => (empresa !== 'TODAS' && !sede ? amb.obtenerResumenPorSede(empresa) : Promise.resolve([])),
+    [empresa, sede],
+  );
+  if (empresa === 'TODAS' || sede) return null;
+  if (error) return null;
+  if (!porSede || porSede.length === 0) return null;
+  return (
+    <Card t={t} titulo="Comparación por sede" icono={MapPin} color={accent}>
+      <Tabla t={t} filas={porSede} columnas={[
+        { key: 'sede', label: 'Sede', render: s => <span className="font-semibold">{s.sede || 'Toda la empresa (sin sede)'}</span> },
+        { key: 'documentos', label: 'Documentos' },
+        { key: 'vencidos', label: 'Vencidos', render: s => <span style={{ color: s.vencidos ? '#DC2626' : undefined }}>{s.vencidos}</span> },
+        { key: 'porVencer', label: 'Por vencer', render: s => <span style={{ color: s.porVencer ? '#D97706' : undefined }}>{s.porVencer}</span> },
+        { key: 'pendientes', label: 'Pendientes', render: s => <span style={{ color: s.pendientes ? '#DC2626' : undefined }}>{s.pendientes}</span> },
+        { key: 'hallazgosAbiertos', label: 'Hallazgos abiertos', render: s => <span style={{ color: s.hallazgosAbiertos ? '#DC2626' : undefined }}>{s.hallazgosAbiertos}</span> },
+      ]} />
+    </Card>
+  );
+}
+
 function InicioAmbiental({ t, empresa, sede, accent }) {
   const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa, sede), [empresa, sede]);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
@@ -68,6 +93,18 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
   const o = resumen.indicadoresOperativos;
   return (
     <div className="space-y-5">
+      {resumen.alertas.length > 0 && (
+        <Card t={t} titulo="Alertas prioritarias" icono={AlertTriangle} color="#DC2626">
+          <ul className={`divide-y ${t.border}`}>
+            {resumen.alertas.map((a, i) => (
+              <li key={i} className="flex items-center gap-3 py-2">
+                <Pill color={NIVEL_ALERTA[a.nivel]?.color || '#DC2626'}>{NIVEL_ALERTA[a.nivel]?.label || a.nivel}</Pill>
+                <span className="text-xs flex-1 min-w-0 truncate">{a.texto}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div>
         <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Documentos</div>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -75,7 +112,7 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
           <Kpi t={t} label="Vigentes" valor={d.vigentes} color="#16A34A" icono={Check} />
           <Kpi t={t} label="Por vencer" valor={d.porVencer} sub="≤ 30 días" color="#D97706" icono={FileClock} />
           <Kpi t={t} label="Vencidos" valor={d.vencidos} color="#DC2626" icono={FileX2} />
-          <Kpi t={t} label="Categorías incompletas" valor={d.categoriasIncompletas} sub="De 15 categorías" color="#DC2626" icono={FileWarning} />
+          <Kpi t={t} label="Categorías incompletas" valor={d.categoriasIncompletas} color="#DC2626" icono={FileWarning} />
         </div>
       </div>
       <div>
@@ -87,20 +124,7 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
           <Kpi t={t} label="Hallazgos abiertos" valor={o.hallazgosAbiertos} sub={`${o.planesPendientes} planes pendientes`} color="#DC2626" icono={ListChecks} />
         </div>
       </div>
-      <Card t={t} titulo="Alertas de vencimiento" icono={AlertTriangle} color="#DC2626">
-        {resumen.alertas.length === 0 ? (
-          <p className={`text-xs ${t.muted}`}>Sin alertas de vencimiento próximas.</p>
-        ) : (
-          <ul className={`divide-y ${t.border}`}>
-            {resumen.alertas.map((a, i) => (
-              <li key={i} className="flex items-center gap-3 py-2">
-                <Pill color={NIVEL_ALERTA[a.nivel]?.color || '#DC2626'}>{NIVEL_ALERTA[a.nivel]?.label || a.nivel}</Pill>
-                <span className="text-xs flex-1 min-w-0 truncate">{a.texto}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <ComparacionSedes t={t} empresa={empresa} sede={sede} accent={accent} />
     </div>
   );
 }
