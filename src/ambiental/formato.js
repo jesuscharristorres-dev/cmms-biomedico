@@ -13,15 +13,19 @@ export const ESTADO_DOCUMENTO = {
   vigente: { label: 'Vigente', color: VERDE },
   por_vencer: { label: 'Por vencer', color: AMBAR },
   vencido: { label: 'Vencido', color: ROJO },
-  pendiente: { label: 'Pendiente', color: ROJO },
+  pendiente: { label: 'Pendiente de cargar', color: ROJO },
   en_revision: { label: 'En revisión', color: AZUL },
+  rechazado: { label: 'Rechazado', color: ROJO },
+  no_aplica: { label: 'No aplica', color: GRIS },
   archivado: { label: 'Archivado', color: GRIS },
 };
 export const ESTADO_CATEGORIA = {
   vigente: { label: 'Vigente', color: VERDE },
   por_vencer: { label: 'Por vencer', color: AMBAR },
   vencido: { label: 'Vencido', color: ROJO },
-  pendiente: { label: 'Pendiente', color: ROJO },
+  pendiente: { label: 'Pendiente de cargar', color: ROJO },
+  rechazado: { label: 'Rechazado', color: ROJO },
+  no_aplica: { label: 'No aplica', color: GRIS },
   sin_documentos: { label: 'Sin documentos', color: GRIS },
 };
 export const CLASIFICACION_HALLAZGO = {
