@@ -27,13 +27,16 @@ async function enviar(accion, datos) {
 }
 
 const filtroEmpresa = (empresa) => (empresa && empresa !== 'TODAS' ? { empresa } : {});
+// `sede`: filtro opcional dentro de una empresa concreta (ver AmbientalApp/GestionAmbiental) —
+// nunca se envía junto con "Todas las empresas", donde no tendría a qué empresa aplicar.
+const filtroSede = (sede) => (sede ? { sede } : {});
 
 /* ---- tablero y catálogo ---- */
-export const obtenerResumen = (empresa) => leer({ recurso: 'resumen', ...filtroEmpresa(empresa) });
+export const obtenerResumen = (empresa, sede) => leer({ recurso: 'resumen', ...filtroEmpresa(empresa), ...filtroSede(sede) });
 
 /* ---- documentos ---- */
-export const listarCategorias = async (empresa) => (await leer({ recurso: 'categorias', ...filtroEmpresa(empresa) })).categorias;
-export const listarDocumentos = async (empresa, categoria) => (await leer({ recurso: 'documentos', ...filtroEmpresa(empresa), ...(categoria ? { categoria } : {}) })).documentos;
+export const listarCategorias = async (empresa, sede) => (await leer({ recurso: 'categorias', ...filtroEmpresa(empresa), ...filtroSede(sede) })).categorias;
+export const listarDocumentos = async (empresa, categoria, sede) => (await leer({ recurso: 'documentos', ...filtroEmpresa(empresa), ...(categoria ? { categoria } : {}), ...filtroSede(sede) })).documentos;
 export const obtenerDocumento = async (id) => (await leer({ recurso: 'documento', id })).documento;
 export const crearDocumento = (empresa, datos) => enviar('crearDocumento', { empresa, datos });
 export const actualizarDocumento = (id, datos) => enviar('actualizarDocumento', { id, datos });
@@ -41,7 +44,7 @@ export const reemplazarArchivoDocumento = (id, archivo) => enviar('reemplazarArc
 export const archivarDocumento = (id) => enviar('archivarDocumento', { id });
 
 /* ---- residuos ---- */
-export const listarResiduos = async (empresa) => (await leer({ recurso: 'residuos', ...filtroEmpresa(empresa) })).residuos;
+export const listarResiduos = async (empresa, sede) => (await leer({ recurso: 'residuos', ...filtroEmpresa(empresa), ...filtroSede(sede) })).residuos;
 export const crearResiduo = (empresa, datos) => enviar('crearResiduo', { empresa, datos });
 export const actualizarResiduo = (id, datos) => enviar('actualizarResiduo', { id, datos });
 export const eliminarResiduo = (id) => enviar('eliminarResiduo', { id });
@@ -53,19 +56,19 @@ export const actualizarGestor = (id, datos) => enviar('actualizarGestor', { id, 
 export const agregarAutorizacionGestor = (id, datos) => enviar('agregarAutorizacionGestor', { id, datos });
 
 /* ---- manifiestos + certificados ---- */
-export const listarManifiestos = async (empresa) => (await leer({ recurso: 'manifiestos', ...filtroEmpresa(empresa) })).manifiestos;
+export const listarManifiestos = async (empresa, sede) => (await leer({ recurso: 'manifiestos', ...filtroEmpresa(empresa), ...filtroSede(sede) })).manifiestos;
 export const crearManifiesto = (empresa, datos) => enviar('crearManifiesto', { empresa, datos });
 export const vincularCertificado = (id, datos) => enviar('vincularCertificado', { id, datos });
 
 /* ---- auditorías, hallazgos y planes de acción ---- */
-export const listarAuditorias = async (empresa) => (await leer({ recurso: 'auditorias', ...filtroEmpresa(empresa) })).auditorias;
+export const listarAuditorias = async (empresa, sede) => (await leer({ recurso: 'auditorias', ...filtroEmpresa(empresa), ...filtroSede(sede) })).auditorias;
 export const obtenerAuditoria = async (id) => (await leer({ recurso: 'auditoria', id })).auditoria;
 export const crearAuditoria = (empresa, datos) => enviar('crearAuditoria', { empresa, datos });
 export const agregarHallazgo = (id, datos) => enviar('agregarHallazgo', { id, datos });
 export const actualizarHallazgo = (id, hallazgoId, datos) => enviar('actualizarHallazgo', { id, hallazgoId, datos });
 
 /* ---- actividades periódicas ---- */
-export const listarActividades = async (empresa, tipo) => (await leer({ recurso: 'actividades', ...filtroEmpresa(empresa), ...(tipo ? { tipo } : {}) })).actividades;
+export const listarActividades = async (empresa, tipo, sede) => (await leer({ recurso: 'actividades', ...filtroEmpresa(empresa), ...(tipo ? { tipo } : {}), ...filtroSede(sede) })).actividades;
 export const crearActividad = (empresa, datos) => enviar('crearActividad', { empresa, datos });
 export const registrarEjecucionActividad = (id, datos) => enviar('registrarEjecucionActividad', { id, datos });
 

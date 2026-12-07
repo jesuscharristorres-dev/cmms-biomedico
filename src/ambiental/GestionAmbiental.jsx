@@ -9,9 +9,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
   AlertTriangle, FileWarning, FileX2, FileClock, Plus, ChevronLeft,
-  ExternalLink, Link2, History, Archive, Check, Download,
+  ExternalLink, Link2, History, Archive, Check, Download, MapPin,
 } from 'lucide-react';
 import * as amb from './ambientalService';
+import { companyOf } from '../data/empresas.js';
 import {
   COLOR_AMBIENTAL, ESTADO_DOCUMENTO, ESTADO_CATEGORIA, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
   ESTADO_PLAN, ESTADO_ACTIVIDAD, NIVEL_ALERTA, TIPO_ACTIVIDAD_LABEL, UNIDADES_RESIDUO,
@@ -59,8 +60,8 @@ function Kpi({ t, label, valor, sub, color, icono: Icono }) {
 /* ---------------------------------------------------------------- */
 /* INICIO — tablero de Gestión Ambiental                              */
 /* ---------------------------------------------------------------- */
-function InicioAmbiental({ t, empresa, accent }) {
-  const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa), [empresa]);
+function InicioAmbiental({ t, empresa, sede, accent }) {
+  const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa, sede), [empresa, sede]);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!resumen) return <Cargando t={t} texto="Cargando indicadores…" />;
   const d = resumen.indicadoresDocumentales;
@@ -198,13 +199,14 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
   );
 }
 
-function DocumentosAmbiental({ t, empresa, accent, readOnly, notificar }) {
+function DocumentosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
   const [categoriaAbierta, setCategoriaAbierta] = useState(null);
-  const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategorias(empresa), [empresa]);
+  const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategorias(empresa, sede), [empresa, sede]);
   const { datos: documentos, recargar: recargarDocs } = useDatos(
-    () => (categoriaAbierta ? amb.listarDocumentos(empresa, categoriaAbierta.id) : Promise.resolve([])),
-    [empresa, categoriaAbierta?.id],
+    () => (categoriaAbierta ? amb.listarDocumentos(empresa, categoriaAbierta.id, sede) : Promise.resolve([])),
+    [empresa, sede, categoriaAbierta?.id],
   );
+  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   const [formAbierto, setFormAbierto] = useState(false);
   const [verDoc, setVerDoc] = useState(null);
 
@@ -243,11 +245,12 @@ function DocumentosAmbiental({ t, empresa, accent, readOnly, notificar }) {
       {verDoc && <DetalleDocumento t={t} doc={verDoc} accent={accent} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargarTodo} />}
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo documento" color={accent} textoGuardar="Crear"
-          onClose={() => setFormAbierto(false)}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
           campos={[
             { name: 'nombre', label: 'Nombre del documento', required: true },
             { name: 'url', label: 'Enlace del documento', type: 'url', required: true },
             { name: 'codigo', label: 'Código documental' },
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa, placeholder: 'Toda la empresa (sin sede)' }] : []),
             { name: 'responsable', label: 'Responsable' },
             { name: 'fechaElaboracion', label: 'Fecha de elaboración', type: 'date' },
             { name: 'fechaAprobacion', label: 'Fecha de aprobación', type: 'date' },
@@ -265,9 +268,10 @@ function DocumentosAmbiental({ t, empresa, accent, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* RESIDUOS                                                          */
 /* ---------------------------------------------------------------- */
-function ResiduosAmbiental({ t, empresa, accent, readOnly, notificar }) {
-  const { datos: residuos, error, recargar } = useDatos(() => amb.listarResiduos(empresa), [empresa]);
+function ResiduosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
+  const { datos: residuos, error, recargar } = useDatos(() => amb.listarResiduos(empresa, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
+  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!residuos) return <Cargando t={t} />;
   return (
@@ -286,13 +290,14 @@ function ResiduosAmbiental({ t, empresa, accent, readOnly, notificar }) {
       ]} />
       {formAbierto && (
         <FormularioModal t={t} titulo="Registrar residuo" color={accent} textoGuardar="Registrar"
-          onClose={() => setFormAbierto(false)}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
           campos={[
             { name: 'fecha', label: 'Fecha', type: 'date', required: true },
             { name: 'area', label: 'Área generadora', required: true },
             { name: 'tipoResiduo', label: 'Tipo de residuo', required: true },
             { name: 'cantidad', label: 'Cantidad', type: 'number' },
             { name: 'unidad', label: 'Unidad', type: 'select', options: UNIDADES_RESIDUO, required: true },
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa }] : []),
             { name: 'responsable', label: 'Responsable' },
             { name: 'esRH1', label: 'Registro RH1', type: 'checkbox', placeholder: 'Este registro corresponde al formato RH1' },
             { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
@@ -348,11 +353,12 @@ function GestoresAmbiental({ t, empresa, accent, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* MANIFIESTOS + CERTIFICADOS                                        */
 /* ---------------------------------------------------------------- */
-function ManifiestosAmbiental({ t, empresa, accent, readOnly, notificar }) {
-  const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa), [empresa]);
+function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
+  const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa, sede), [empresa, sede]);
   const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [certificarId, setCertificarId] = useState(null);
+  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!manifiestos) return <Cargando t={t} />;
   const nombreGestor = (id) => gestores?.find(g => g.id === id)?.razonSocial || id;
@@ -374,7 +380,7 @@ function ManifiestosAmbiental({ t, empresa, accent, readOnly, notificar }) {
       ]} />
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo manifiesto" color={accent} textoGuardar="Crear"
-          onClose={() => setFormAbierto(false)}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
           campos={[
             { name: 'numeroManifiesto', label: 'Número de manifiesto', required: true },
             { name: 'gestorId', label: 'Gestor ambiental', type: 'select', required: true, options: (gestores || []).map(g => ({ value: g.id, label: g.razonSocial })) },
@@ -382,6 +388,7 @@ function ManifiestosAmbiental({ t, empresa, accent, readOnly, notificar }) {
             { name: 'tipoResiduo', label: 'Tipo de residuo', required: true },
             { name: 'cantidad', label: 'Cantidad', type: 'number' },
             { name: 'unidad', label: 'Unidad', type: 'select', options: UNIDADES_RESIDUO, required: true },
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa }] : []),
             { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
           ]}
           onGuardar={async (datos) => { await amb.crearManifiesto(empresa, datos); notificar('Manifiesto creado.'); recargar(); }}
@@ -464,10 +471,11 @@ function DetalleAuditoria({ t, auditoria, accent, readOnly, notificar, onClose, 
   );
 }
 
-function AuditoriasAmbiental({ t, empresa, accent, readOnly, notificar }) {
-  const { datos: auditorias, error, recargar } = useDatos(() => amb.listarAuditorias(empresa), [empresa]);
+function AuditoriasAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
+  const { datos: auditorias, error, recargar } = useDatos(() => amb.listarAuditorias(empresa, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [verId, setVerId] = useState(null);
+  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!auditorias) return <Cargando t={t} />;
   const abierta = auditorias.find(a => a.id === verId);
@@ -485,10 +493,11 @@ function AuditoriasAmbiental({ t, empresa, accent, readOnly, notificar }) {
       ]} />
       {formAbierto && (
         <FormularioModal t={t} titulo="Nueva auditoría" color={accent} textoGuardar="Crear"
-          onClose={() => setFormAbierto(false)}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
           campos={[
             { name: 'fecha', label: 'Fecha', type: 'date', required: true },
             { name: 'alcance', label: 'Alcance', required: true, full: true },
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa }] : []),
             { name: 'criterios', label: 'Criterios de evaluación', type: 'textarea', full: true },
           ]}
           onGuardar={async (datos) => {
@@ -505,8 +514,8 @@ function AuditoriasAmbiental({ t, empresa, accent, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* PLANES DE MEJORAMIENTO — vista derivada de los hallazgos con plan  */
 /* ---------------------------------------------------------------- */
-function PlanesAmbiental({ t, empresa }) {
-  const { datos: auditorias, error } = useDatos(() => amb.listarAuditorias(empresa), [empresa]);
+function PlanesAmbiental({ t, empresa, sede }) {
+  const { datos: auditorias, error } = useDatos(() => amb.listarAuditorias(empresa, sede), [empresa, sede]);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!auditorias) return <Cargando t={t} />;
   const planes = auditorias.flatMap(a => a.hallazgos.filter(h => h.planAccion).map(h => ({ ...h.planAccion, hallazgo: h.descripcion, auditoriaFecha: a.fecha, id: h.id })));
@@ -528,10 +537,11 @@ function PlanesAmbiental({ t, empresa }) {
 /* ---------------------------------------------------------------- */
 /* ACTIVIDADES PERIÓDICAS                                            */
 /* ---------------------------------------------------------------- */
-function ActividadesAmbiental({ t, empresa, accent, readOnly, notificar }) {
-  const { datos: actividades, error, recargar } = useDatos(() => amb.listarActividades(empresa), [empresa]);
+function ActividadesAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
+  const { datos: actividades, error, recargar } = useDatos(() => amb.listarActividades(empresa, undefined, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [ejecutarId, setEjecutarId] = useState(null);
+  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!actividades) return <Cargando t={t} />;
   return (
@@ -552,10 +562,11 @@ function ActividadesAmbiental({ t, empresa, accent, readOnly, notificar }) {
       ]} />
       {formAbierto && (
         <FormularioModal t={t} titulo="Programar actividad" color={accent} textoGuardar="Programar"
-          onClose={() => setFormAbierto(false)}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
           campos={[
             { name: 'tipo', label: 'Tipo de actividad', type: 'select', required: true, options: TIPOS_ACTIVIDAD.map(t2 => ({ value: t2, label: TIPO_ACTIVIDAD_LABEL[t2] })) },
             { name: 'frecuencia', label: 'Frecuencia', placeholder: 'Ej. Mensual, trimestral...' },
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa }] : []),
             { name: 'responsable', label: 'Responsable' },
             { name: 'fechaPrevista', label: 'Fecha prevista', type: 'date', required: true },
             { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
@@ -581,7 +592,7 @@ function ActividadesAmbiental({ t, empresa, accent, readOnly, notificar }) {
 /* ---------------------------------------------------------------- */
 /* REPORTES — exportación a Excel de cada colección                 */
 /* ---------------------------------------------------------------- */
-function ReportesAmbiental({ t, empresa, accent, notificar }) {
+function ReportesAmbiental({ t, empresa, sede, accent, notificar }) {
   const [exportando, setExportando] = useState(null);
   const exportar = async (nombre, cargar, columnas) => {
     setExportando(nombre);
@@ -599,24 +610,24 @@ function ReportesAmbiental({ t, empresa, accent, notificar }) {
     } finally { setExportando(null); }
   };
   const reportes = [
-    { key: 'documentos', label: 'Documentos por categoría y estado', cargar: () => amb.listarDocumentos(empresa), columnas: [
+    { key: 'documentos', label: 'Documentos por categoría y estado', cargar: () => amb.listarDocumentos(empresa, undefined, sede), columnas: [
       { label: 'Categoría', get: d => d.categoria }, { label: 'Nombre', get: d => d.nombre }, { label: 'Estado', get: d => d.estado },
-      { label: 'Responsable', get: d => d.responsable }, { label: 'Vencimiento', get: d => d.fechaVencimiento },
+      { label: 'Sede', get: d => d.sede || '' }, { label: 'Responsable', get: d => d.responsable }, { label: 'Vencimiento', get: d => d.fechaVencimiento },
     ] },
-    { key: 'residuos', label: 'Generación de residuos', cargar: () => amb.listarResiduos(empresa), columnas: [
+    { key: 'residuos', label: 'Generación de residuos', cargar: () => amb.listarResiduos(empresa, sede), columnas: [
       { label: 'Fecha', get: r => r.fecha }, { label: 'Área', get: r => r.area }, { label: 'Tipo', get: r => r.tipoResiduo },
-      { label: 'Cantidad', get: r => r.cantidad }, { label: 'Unidad', get: r => r.unidad }, { label: 'RH1', get: r => r.esRH1 ? 'Sí' : 'No' },
+      { label: 'Cantidad', get: r => r.cantidad }, { label: 'Unidad', get: r => r.unidad }, { label: 'RH1', get: r => r.esRH1 ? 'Sí' : 'No' }, { label: 'Sede', get: r => r.sede || '' },
     ] },
-    { key: 'manifiestos', label: 'Manifiestos y certificados', cargar: () => amb.listarManifiestos(empresa), columnas: [
+    { key: 'manifiestos', label: 'Manifiestos y certificados', cargar: () => amb.listarManifiestos(empresa, sede), columnas: [
       { label: 'N° manifiesto', get: m => m.numeroManifiesto }, { label: 'Fecha recolección', get: m => m.fechaRecoleccion },
-      { label: 'Residuo', get: m => m.tipoResiduo }, { label: 'Certificado', get: m => m.certificado?.numero || '' },
+      { label: 'Residuo', get: m => m.tipoResiduo }, { label: 'Certificado', get: m => m.certificado?.numero || '' }, { label: 'Sede', get: m => m.sede || '' },
     ] },
-    { key: 'auditorias', label: 'Auditorías y hallazgos', cargar: () => amb.listarAuditorias(empresa), columnas: [
+    { key: 'auditorias', label: 'Auditorías y hallazgos', cargar: () => amb.listarAuditorias(empresa, sede), columnas: [
       { label: 'Fecha', get: a => a.fecha }, { label: 'Alcance', get: a => a.alcance }, { label: 'Hallazgos', get: a => a.hallazgos.length },
-      { label: 'Abiertos', get: a => a.hallazgos.filter(h => h.estado !== 'cerrado').length },
+      { label: 'Abiertos', get: a => a.hallazgos.filter(h => h.estado !== 'cerrado').length }, { label: 'Sede', get: a => a.sede || '' },
     ] },
-    { key: 'actividades', label: 'Actividades ambientales', cargar: () => amb.listarActividades(empresa), columnas: [
-      { label: 'Tipo', get: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo }, { label: 'Fecha prevista', get: a => a.fechaPrevista }, { label: 'Estado', get: a => a.estado },
+    { key: 'actividades', label: 'Actividades ambientales', cargar: () => amb.listarActividades(empresa, undefined, sede), columnas: [
+      { label: 'Tipo', get: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo }, { label: 'Fecha prevista', get: a => a.fechaPrevista }, { label: 'Estado', get: a => a.estado }, { label: 'Sede', get: a => a.sede || '' },
     ] },
   ];
   return (
@@ -646,10 +657,13 @@ function ReportesAmbiental({ t, empresa, accent, notificar }) {
 // `accent`/`accentGradient`: color institucional de la empresa activa (calculado en
 // AmbientalApp, misma fuente que `empresas`) — al elegir "Todas las empresas" caen al verde
 // propio del módulo (COLOR_AMBIENTAL), igual que antes de que existiera este cambio.
-export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 'TODAS', empresas = [], onCambiarEmpresa, permitirTodas = true, cambiandoEmpresa = false, seccion = 'inicio', accent = COLOR_AMBIENTAL, accentGradient }) {
+export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 'TODAS', empresas = [], onCambiarEmpresa, permitirTodas = true, cambiandoEmpresa = false, sede = null, onCambiarSede, seccion = 'inicio', accent = COLOR_AMBIENTAL, accentGradient }) {
   const [aviso, setAviso] = useState('');
   const notificar = useCallback((msg) => setAviso(msg), []);
   const gradiente = accentGradient || `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, #22C55E 100%)`;
+  // Segundo nivel del contexto Empresa → Sede: solo tiene sentido con UNA empresa concreta
+  // elegida (con "Todas las empresas" no hay un catálogo de sedes único al que aplicarlo).
+  const sedesDisponibles = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
 
   return (
     <div className="max-w-7xl mx-auto pb-10">
@@ -665,41 +679,66 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
         </div>
       </div>
 
-      <div className="flex gap-2 flex-wrap mb-5" role="group" aria-label="Empresa">
-        {onCambiarEmpresa ? (
-          <>
-            {permitirTodas && (
-              <button type="button" onClick={() => onCambiarEmpresa('TODAS')} aria-pressed={empresa === 'TODAS'}
-                className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === 'TODAS' ? 'font-semibold' : t.border}`}
-                style={empresa === 'TODAS' ? { background: COLOR_AMBIENTAL + '1A', borderColor: COLOR_AMBIENTAL, color: COLOR_AMBIENTAL } : {}}>
-                Todas las empresas
-              </button>
+      <div className="mb-5 space-y-2">
+        <div>
+          <div className={`text-3xs uppercase tracking-wide font-semibold mb-1.5 ${t.muted}`}>Empresa</div>
+          <div className="flex gap-2 flex-wrap" role="group" aria-label="Empresa">
+            {onCambiarEmpresa ? (
+              <>
+                {permitirTodas && (
+                  <button type="button" onClick={() => { onCambiarEmpresa('TODAS'); onCambiarSede?.(null); }} aria-pressed={empresa === 'TODAS'}
+                    className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === 'TODAS' ? 'font-semibold' : t.border}`}
+                    style={empresa === 'TODAS' ? { background: COLOR_AMBIENTAL + '1A', borderColor: COLOR_AMBIENTAL, color: COLOR_AMBIENTAL } : {}}>
+                    Todas las empresas
+                  </button>
+                )}
+                {empresas.map(e => (
+                  <button type="button" key={e.key} onClick={() => { onCambiarEmpresa(e.key); onCambiarSede?.(null); }} aria-pressed={empresa === e.key} disabled={cambiandoEmpresa}
+                    className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === e.key ? 'text-white font-semibold' : t.border}`}
+                    style={empresa === e.key ? { background: e.gradient || e.color, borderColor: e.color } : {}}>
+                    {e.nombre}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <span className="px-3 min-h-10 flex items-center gap-1.5 rounded-full text-2xs font-mono border text-white font-semibold"
+                style={{ background: empresas.find(e => e.key === empresa)?.gradient || COLOR_AMBIENTAL }}>
+                <Building2 size={12} /> {empresaLabel}
+              </span>
             )}
-            {empresas.map(e => (
-              <button type="button" key={e.key} onClick={() => onCambiarEmpresa(e.key)} aria-pressed={empresa === e.key} disabled={cambiandoEmpresa}
-                className={`px-3 min-h-10 flex items-center rounded-full text-2xs font-mono border transition ${empresa === e.key ? 'text-white font-semibold' : t.border}`}
-                style={empresa === e.key ? { background: e.gradient || e.color, borderColor: e.color } : {}}>
-                {e.nombre}
+          </div>
+        </div>
+
+        {onCambiarSede && sedesDisponibles.length > 0 && (
+          <div>
+            <div className={`text-3xs uppercase tracking-wide font-semibold mb-1.5 ${t.muted}`}>Sede</div>
+            <div className="flex gap-2 flex-wrap" role="group" aria-label="Sede">
+              <button type="button" onClick={() => onCambiarSede(null)} aria-pressed={!sede}
+                className={`px-3 min-h-9 flex items-center gap-1.5 rounded-full text-2xs border transition ${!sede ? 'font-semibold' : t.border}`}
+                style={!sede ? { background: accent + '1A', borderColor: accent, color: accent } : {}}>
+                <MapPin size={12} /> Todas las sedes
               </button>
-            ))}
-          </>
-        ) : (
-          <span className="px-3 min-h-10 flex items-center gap-1.5 rounded-full text-2xs font-mono border text-white font-semibold"
-            style={{ background: empresas.find(e => e.key === empresa)?.gradient || COLOR_AMBIENTAL }}>
-            <Building2 size={12} /> {empresaLabel}
-          </span>
+              {sedesDisponibles.map(s => (
+                <button type="button" key={s} onClick={() => onCambiarSede(s)} aria-pressed={sede === s}
+                  className={`px-3 min-h-9 flex items-center rounded-full text-2xs border transition ${sede === s ? 'font-semibold' : t.border}`}
+                  style={sede === s ? { background: accent + '1A', borderColor: accent, color: accent } : {}}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </div>
 
-      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} accent={accent} />}
-      {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} sede={sede} accent={accent} />}
+      {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} />}
-      {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} accent={accent} notificar={notificar} />}
+      {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} sede={sede} />}
+      {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} notificar={notificar} />}
       <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
     </div>
   );
