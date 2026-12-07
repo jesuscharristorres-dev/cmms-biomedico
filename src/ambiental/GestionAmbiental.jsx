@@ -681,6 +681,80 @@ function ReportesAmbiental({ t, empresa, sede, accent, notificar }) {
   );
 }
 
+/* ---------------------------------------------------------------- */
+/* ADMINISTRACIÓN — categorías documentales (catálogo global, SUPER_ADMIN)  */
+/* ---------------------------------------------------------------- */
+function CategoriasAdmin({ t, accent, notificar }) {
+  const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategoriasAdmin(), []);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [editar, setEditar] = useState(null);
+
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!categorias) return <Cargando t={t} />;
+
+  const abrir = (c) => { setEditar(c || null); setFormAbierto(true); };
+  const guardar = async (datos) => {
+    const payload = {
+      ...datos,
+      exigeVencimiento: !!datos.exigeVencimiento,
+      camposObligatorios: (datos.camposObligatorios || '').split(',').map(c => c.trim()).filter(Boolean),
+    };
+    if (editar) await amb.actualizarCategoria(editar.id, payload);
+    else await amb.crearCategoria(payload);
+    notificar(editar ? 'Categoría actualizada.' : 'Categoría creada.');
+    recargar();
+  };
+  const cambiarEstado = async (c, e) => {
+    e.stopPropagation();
+    await amb.cambiarEstadoCategoria(c.id, !c.activa);
+    notificar(c.activa ? 'Categoría desactivada.' : 'Categoría activada.');
+    recargar();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold">Categorías documentales</h2>
+          <p className={`text-xs ${t.muted}`}>Catálogo global (aplica a todas las empresas y sedes). Nunca se borran: se desactivan, y los documentos ya cargados con una categoría desactivada siguen intactos.</p>
+        </div>
+        <Boton color={accent} icono={Plus} variante="primario" onClick={() => abrir(null)}>Nueva categoría</Boton>
+      </div>
+      <Tabla t={t} vacio="Sin categorías." filas={categorias} onFila={abrir} columnas={[
+        { key: 'codigo', label: 'Código' },
+        { key: 'nombre', label: 'Nombre', render: c => <span className="font-semibold">{c.nombre}</span> },
+        { key: 'alcance', label: 'Alcance', render: c => c.alcance === 'empresa' ? 'Toda la empresa' : 'Por sede' },
+        { key: 'exigeVencimiento', label: 'Exige vencimiento', render: c => c.exigeVencimiento ? 'Sí' : 'No' },
+        { key: 'activa', label: 'Estado', render: c => <Pill color={c.activa ? '#16A34A' : '#64748B'}>{c.activa ? 'Activa' : 'Inactiva'}</Pill> },
+        { key: 'accion', label: '', render: c => (
+          <button onClick={e => cambiarEstado(c, e)} className="text-2xs font-semibold underline" style={{ color: accent }}>
+            {c.activa ? 'Desactivar' : 'Activar'}
+          </button>
+        ) },
+      ]} />
+      {formAbierto && (
+        <FormularioModal t={t} titulo={editar ? 'Editar categoría' : 'Nueva categoría'} color={accent} textoGuardar={editar ? 'Guardar' : 'Crear'}
+          onClose={() => setFormAbierto(false)}
+          inicial={editar ? { ...editar, camposObligatorios: (editar.camposObligatorios || []).join(', ') } : { alcance: 'sede' }}
+          campos={[
+            { name: 'nombre', label: 'Nombre', required: true },
+            { name: 'codigo', label: 'Código' },
+            ...(!editar ? [{ name: 'id', label: 'Identificador (opcional — se genera solo si lo dejas vacío)', placeholder: 'ej. residuos_quimicos' }] : []),
+            { name: 'alcance', label: 'Alcance', type: 'select', options: [{ value: 'sede', label: 'Por sede' }, { value: 'empresa', label: 'Toda la empresa' }] },
+            { name: 'periodicidad', label: 'Periodicidad', placeholder: 'Ej. anual, semestral...' },
+            { name: 'responsable', label: 'Responsable por defecto' },
+            { name: 'exigeVencimiento', label: 'Vencimiento', type: 'checkbox', placeholder: 'Esta categoría exige fecha de vencimiento' },
+            { name: 'camposObligatorios', label: 'Campos obligatorios (separados por coma)', full: true },
+            { name: 'documentosEsperados', label: 'Documentos esperados', type: 'textarea', full: true },
+            { name: 'descripcion', label: 'Descripción', type: 'textarea', full: true },
+            { name: 'reglasCumplimiento', label: 'Reglas de cumplimiento', type: 'textarea', full: true },
+          ]}
+          onGuardar={guardar}
+        />
+      )}
+    </div>
+  );
+}
 
 /* ---------------------------------------------------------------- */
 /* CONTENEDOR                                                        */
@@ -710,6 +784,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
         </div>
       </div>
 
+      {seccion !== 'categorias' && (
       <div className="mb-5 space-y-2">
         <div>
           <div className={`text-3xs uppercase tracking-wide font-semibold mb-1.5 ${t.muted}`}>Empresa</div>
@@ -760,6 +835,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
           </div>
         )}
       </div>
+      )}
 
       {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} sede={sede} accent={accent} />}
       {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
@@ -770,6 +846,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
       {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} sede={sede} />}
       {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} notificar={notificar} />}
+      {seccion === 'categorias' && <CategoriasAdmin t={t} accent={accent} notificar={notificar} />}
       <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
     </div>
   );

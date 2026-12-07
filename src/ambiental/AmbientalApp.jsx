@@ -7,7 +7,7 @@
 import { useContext, useState } from 'react';
 import {
   Leaf, LayoutDashboard, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
-  CalendarClock, FileBarChart, X, Menu, UserCog, AlertTriangle, Lock,
+  CalendarClock, FileBarChart, X, Menu, UserCog, AlertTriangle, Lock, Settings,
 } from 'lucide-react';
 import GestionAmbiental from './GestionAmbiental';
 import AuthUserContext from '../context/AuthUserContext.js';
@@ -17,16 +17,30 @@ import { uiTheme } from '../utils/theme.js';
 import { shade } from '../utils/color.js';
 import { COLOR_AMBIENTAL, COLOR_AMBIENTAL_CLARO } from './formato';
 
-const SECCIONES = [
-  { key: 'inicio', label: 'Inicio', icon: LayoutDashboard },
-  { key: 'documentos', label: 'Documentación ambiental', icon: FolderOpen },
-  { key: 'residuos', label: 'Gestión de residuos', icon: Trash2 },
-  { key: 'gestores', label: 'Gestores ambientales', icon: Building2 },
-  { key: 'manifiestos', label: 'Manifiestos y certificados', icon: Truck },
-  { key: 'auditorias', label: 'Auditorías', icon: ShieldCheck },
-  { key: 'planes', label: 'Planes de mejoramiento', icon: ListChecks },
-  { key: 'actividades', label: 'Actividades ambientales', icon: CalendarClock },
-  { key: 'reportes', label: 'Reportes', icon: FileBarChart },
+// Agrupado en INICIO / GESTIÓN DOCUMENTAL / GESTIÓN AMBIENTAL / ADMINISTRACIÓN — las mismas 9
+// secciones de siempre, solo reorganizadas (ninguna se eliminó), más "Categorías documentales"
+// (nueva: expone en pantalla el catálogo administrable que ya existía desde la Fase 1, antes
+// solo accesible por API). `soloSuperAdmin`: el grupo entero se oculta para quien no administra
+// la plataforma — igual que Administración en Biomédica/RRHH.
+const GRUPOS_SECCIONES = [
+  { titulo: 'Inicio', items: [
+    { key: 'inicio', label: 'Inicio', icon: LayoutDashboard },
+  ] },
+  { titulo: 'Gestión documental', items: [
+    { key: 'documentos', label: 'Biblioteca documental', icon: FolderOpen },
+    { key: 'manifiestos', label: 'Manifiestos y certificados', icon: Truck },
+    { key: 'gestores', label: 'Gestores ambientales', icon: Building2 },
+  ] },
+  { titulo: 'Gestión ambiental', items: [
+    { key: 'residuos', label: 'Gestión de residuos', icon: Trash2 },
+    { key: 'auditorias', label: 'Auditorías', icon: ShieldCheck },
+    { key: 'planes', label: 'Planes de mejoramiento', icon: ListChecks },
+    { key: 'actividades', label: 'Actividades ambientales', icon: CalendarClock },
+    { key: 'reportes', label: 'Reportes', icon: FileBarChart },
+  ] },
+  { titulo: 'Administración', soloSuperAdmin: true, items: [
+    { key: 'categorias', label: 'Categorías documentales', icon: Settings },
+  ] },
 ];
 
 // Fondo del sidebar / resalte del ítem activo: un tinte MUY claro del color activo (empresa
@@ -71,22 +85,27 @@ function MenuAmbiental({ t, dark, accent, accentGradient, seccion, onSeccion, on
           </button>
         )}
       </div>
-      <nav className="flex-1 py-3 overflow-y-auto" aria-label="Gestión Ambiental">
-        {SECCIONES.map(m => {
-          const Icon = m.icon;
-          const active = seccion === m.key;
-          return (
-            <button key={m.key} onClick={() => onSeccion(m.key)} aria-current={active ? 'page' : undefined}
-              className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${active ? 'font-semibold' : t.muted}`}
-              style={active
-                ? (dark
-                    ? { background: accent + '1A', color: accent, borderRight: `2px solid ${accent}` }
-                    : { background: activoBg(accent), color: accent, borderRight: `2px solid ${accent}` })
-                : {}}>
-              <Icon size={15} className="shrink-0" /> {m.label}
-            </button>
-          );
-        })}
+      <nav className="flex-1 py-2 overflow-y-auto" aria-label="Gestión Ambiental">
+        {GRUPOS_SECCIONES.filter(g => !g.soloSuperAdmin || user?.role === 'SUPER_ADMIN').map(grupo => (
+          <div key={grupo.titulo} className="pt-3 first:pt-1">
+            <div className={`px-4 pb-1 text-3xs font-semibold uppercase tracking-wide ${t.muted}`}>{grupo.titulo}</div>
+            {grupo.items.map(m => {
+              const Icon = m.icon;
+              const active = seccion === m.key;
+              return (
+                <button key={m.key} onClick={() => onSeccion(m.key)} aria-current={active ? 'page' : undefined}
+                  className={`w-full flex items-center gap-2.5 px-4 min-h-11 text-xs text-left transition ${active ? 'font-semibold' : t.muted}`}
+                  style={active
+                    ? (dark
+                        ? { background: accent + '1A', color: accent, borderRight: `2px solid ${accent}` }
+                        : { background: activoBg(accent), color: accent, borderRight: `2px solid ${accent}` })
+                    : {}}>
+                  <Icon size={15} className="shrink-0" /> {m.label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="p-4 border-t space-y-2" style={{ borderColor: 'inherit' }}>
         {user && (

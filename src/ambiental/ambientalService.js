@@ -34,6 +34,12 @@ const filtroSede = (sede) => (sede ? { sede } : {});
 /* ---- tablero y catálogo ---- */
 export const obtenerResumen = (empresa, sede) => leer({ recurso: 'resumen', ...filtroEmpresa(empresa), ...filtroSede(sede) });
 
+/* ---- categorías documentales (catálogo administrable — SUPER_ADMIN) ---- */
+export const listarCategoriasAdmin = async () => (await leer({ recurso: 'categoriasAdmin' })).categorias;
+export const crearCategoria = (datos) => enviar('crearCategoria', { datos });
+export const actualizarCategoria = (id, datos) => enviar('actualizarCategoria', { id, datos });
+export const cambiarEstadoCategoria = (id, activa) => enviar('cambiarEstadoCategoria', { id, activa });
+
 /* ---- documentos ---- */
 export const listarCategorias = async (empresa, sede) => (await leer({ recurso: 'categorias', ...filtroEmpresa(empresa), ...filtroSede(sede) })).categorias;
 export const listarDocumentos = async (empresa, categoria, sede, estado) => (await leer({ recurso: 'documentos', ...filtroEmpresa(empresa), ...(categoria ? { categoria } : {}), ...filtroSede(sede), ...(estado ? { estado } : {}) })).documentos;
