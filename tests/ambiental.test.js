@@ -33,6 +33,14 @@ describe('Gestión Ambiental — reglas puras', () => {
     assert.equal(calcularEstadoDocumento({ archivo: {}, enRevision: true }, hoy), 'en_revision');
   });
 
+  test('calcularEstadoDocumento: no_aplica y rechazado mandan sobre en_revision/pendiente/fechas (pero no sobre archivado)', () => {
+    const hoy = '2026-06-15';
+    assert.equal(calcularEstadoDocumento({ archivo: null, noAplica: true }, hoy), 'no_aplica');
+    assert.equal(calcularEstadoDocumento({ archivo: {}, fechaVencimiento: '2020-01-01', rechazado: true }, hoy), 'rechazado');
+    assert.equal(calcularEstadoDocumento({ archivo: null, noAplica: true, rechazado: true }, hoy), 'no_aplica');
+    assert.equal(calcularEstadoDocumento({ archivo: null, noAplica: true, archivado: true }, hoy), 'archivado');
+  });
+
   test('calcularEstadoDocumento: vigente / por_vencer (≤30 días) / vencido, por fecha', () => {
     const hoy = '2026-06-15';
     assert.equal(calcularEstadoDocumento({ archivo: {}, fechaVencimiento: '2026-12-01' }, hoy), 'vigente');
@@ -314,6 +322,48 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.equal(porSede.body.residuos.length, 1);
     const porOtra = await call(ambiental, { query: { recurso: 'residuos', sede: 'Tunja' }, cookie: ambMeide });
     assert.equal(porOtra.body.residuos.length, 0);
+  });
+
+  test('noAplica: un documento puede declarar que la categoría no aplica, sin exigir enlace', async () => {
+    const sinUrlNormal = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearDocumento', datos: { categoria: 'control_plagas', nombre: 'Control de plagas' },
+    } });
+    assert.equal(sinUrlNormal.status, 422, 'sin noAplica, el enlace sigue siendo obligatorio');
+
+    const noAplica = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearDocumento', datos: { categoria: 'control_plagas', nombre: 'Control de plagas', noAplica: true, observaciones: 'Sede sin bodega de insumos, no aplica.' },
+    } });
+    assert.equal(noAplica.status, 201, JSON.stringify(noAplica.body));
+    assert.equal(noAplica.body.documento.estado, 'no_aplica');
+    assert.equal(noAplica.body.documento.archivo, null);
+  });
+
+  test('rechazar un documento exige motivo, lo saca de "en revisión" y se puede reabrir', async () => {
+    const creado = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'crearDocumento', datos: { categoria: 'vertimientos', nombre: 'Permiso de vertimientos', url: 'https://drive.google.com/vert' },
+    } });
+    const id = creado.body.documento.id;
+
+    const sinMotivo = await call(ambiental, { method: 'POST', cookie: ambMeide, body: { accion: 'actualizarDocumento', id, datos: { rechazado: true } } });
+    assert.equal(sinMotivo.status, 422);
+
+    const rechazado = await call(ambiental, { method: 'POST', cookie: ambMeide, body: {
+      accion: 'actualizarDocumento', id, datos: { rechazado: true, motivoRechazo: 'El documento está vencido, se necesita una versión nueva.' },
+    } });
+    assert.equal(rechazado.status, 200, JSON.stringify(rechazado.body));
+    assert.equal(rechazado.body.documento.estado, 'rechazado');
+    assert.equal(rechazado.body.documento.enRevision, false);
+
+    const reabierto = await call(ambiental, { method: 'POST', cookie: ambMeide, body: { accion: 'actualizarDocumento', id, datos: { rechazado: false } } });
+    assert.equal(reabierto.status, 200);
+    assert.equal(reabierto.body.documento.estado, 'en_revision');
+    assert.equal(reabierto.body.documento.motivoRechazo, '');
+  });
+
+  test('recurso=documentos filtra por estado', async () => {
+    const vencidos = await call(ambiental, { query: { recurso: 'documentos', estado: 'no_aplica' }, cookie: ambMeide });
+    assert.ok(vencidos.body.documentos.length >= 1);
+    assert.ok(vencidos.body.documentos.every(d => d.estado === 'no_aplica'));
   });
 
   test('tablero: resumen con indicadores documentales y operativos reales (no datos ficticios)', async () => {

@@ -11,7 +11,7 @@
 // GET  ?recurso=resumen[&empresa=][&sede=]                → tablero (indicadores + alertas)
 // GET  ?recurso=categorias[&empresa=][&sede=]              → catálogo administrable + su estado agregado
 // GET  ?recurso=categoriasAdmin                            → catálogo completo (incl. inactivas) — SUPER_ADMIN
-// GET  ?recurso=documentos[&empresa=][&categoria=][&sede=] → lista de documentos
+// GET  ?recurso=documentos[&empresa=][&categoria=][&sede=][&estado=] → lista de documentos
 // GET  ?recurso=documento&id=                      → un documento
 // GET  ?recurso=residuos[&empresa=][&sede=]        → lista de registros de residuos (incl. RH1)
 // GET  ?recurso=gestores[&empresa=]                → catálogo de gestores ambientales
@@ -55,7 +55,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
       if (!ctx.isSuperAdmin) throw new HttpError(403);
       return res.status(200).json({ categorias: await listarCategorias({ incluirInactivas: true }) });
     }
-    if (recurso === 'documentos') return res.status(200).json({ documentos: await listarDocumentos(ctx, { empresa, categoria: req.query?.categoria, sede }) });
+    if (recurso === 'documentos') return res.status(200).json({ documentos: await listarDocumentos(ctx, { empresa, categoria: req.query?.categoria, sede, estado: req.query?.estado }) });
     if (recurso === 'documento') return res.status(200).json({ documento: await obtenerDocumento(ctx, req.query?.id) });
     if (recurso === 'residuos') return res.status(200).json({ residuos: await listarResiduos(ctx, { empresa, sede }) });
     if (recurso === 'gestores') return res.status(200).json({ gestores: await listarGestores(ctx, { empresa }) });

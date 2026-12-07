@@ -36,7 +36,7 @@ export const obtenerResumen = (empresa, sede) => leer({ recurso: 'resumen', ...f
 
 /* ---- documentos ---- */
 export const listarCategorias = async (empresa, sede) => (await leer({ recurso: 'categorias', ...filtroEmpresa(empresa), ...filtroSede(sede) })).categorias;
-export const listarDocumentos = async (empresa, categoria, sede) => (await leer({ recurso: 'documentos', ...filtroEmpresa(empresa), ...(categoria ? { categoria } : {}), ...filtroSede(sede) })).documentos;
+export const listarDocumentos = async (empresa, categoria, sede, estado) => (await leer({ recurso: 'documentos', ...filtroEmpresa(empresa), ...(categoria ? { categoria } : {}), ...filtroSede(sede), ...(estado ? { estado } : {}) })).documentos;
 export const obtenerDocumento = async (id) => (await leer({ recurso: 'documento', id })).documento;
 export const crearDocumento = (empresa, datos) => enviar('crearDocumento', { empresa, datos });
 export const actualizarDocumento = (id, datos) => enviar('actualizarDocumento', { id, datos });

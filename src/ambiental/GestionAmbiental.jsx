@@ -8,13 +8,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
-  AlertTriangle, FileWarning, FileX2, FileClock, Plus, ChevronLeft,
-  ExternalLink, Link2, History, Archive, Check, Download, MapPin,
+  AlertTriangle, FileWarning, FileX2, FileClock, Plus, Search,
+  ExternalLink, Link2, History, Archive, Check, Download, MapPin, Send, XCircle, RotateCcw,
 } from 'lucide-react';
 import * as amb from './ambientalService';
 import { companyOf } from '../data/empresas.js';
 import {
-  COLOR_AMBIENTAL, ESTADO_DOCUMENTO, ESTADO_CATEGORIA, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
+  COLOR_AMBIENTAL, ESTADO_DOCUMENTO, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
   ESTADO_PLAN, ESTADO_ACTIVIDAD, NIVEL_ALERTA, TIPO_ACTIVIDAD_LABEL, UNIDADES_RESIDUO,
   CLASIFICACIONES_HALLAZGO, ESTADOS_HALLAZGO, TIPOS_ACTIVIDAD, fmtFecha,
 } from './formato';
@@ -106,30 +106,17 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
 }
 
 /* ---------------------------------------------------------------- */
-/* DOCUMENTOS — las 15 categorías (carpetas) → documentos de cada una */
+/* DOCUMENTOS — biblioteca documental: tabla filtrable (empresa/sede ya */
+/* vienen del contexto activo; aquí se suma categoría/estado/búsqueda). */
 /* ---------------------------------------------------------------- */
-function TarjetaCategoria({ t, cat, accent, onAbrir }) {
-  const estado = ESTADO_CATEGORIA[cat.estadoGeneral] || { label: cat.estadoGeneral, color: '#64748B' };
-  return (
-    <button onClick={onAbrir} className={`text-left rounded-2xl border p-4 transition hover:shadow-lg hover:-translate-y-0.5 ${t.panel} ${t.border}`}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: accent + '1A', color: accent }}><FolderOpen size={17} /></span>
-        <EstadoPill mapa={ESTADO_CATEGORIA} valor={cat.estadoGeneral} />
-      </div>
-      <div className={`text-3xs font-mono mt-2 ${t.muted}`}>{cat.codigo}</div>
-      <div className="text-sm font-bold mt-0.5 leading-snug">{cat.nombre}</div>
-      <p className={`text-2xs mt-1 leading-snug line-clamp-2 ${t.muted}`}>{cat.descripcion}</p>
-      <div className={`flex items-center justify-between mt-3 pt-2 border-t text-2xs ${t.border} ${t.muted}`}>
-        <span>{cat.totalDocumentos} documento{cat.totalDocumentos !== 1 ? 's' : ''}</span>
-        <span>{cat.ultimaActualizacion ? fmtFecha(cat.ultimaActualizacion.slice(0, 10)) : '—'}</span>
-      </div>
-      <div style={{ color: estado.color }} className="sr-only">{estado.label}</div>
-    </button>
-  );
-}
-
 function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notificar }) {
   const [formEnlace, setFormEnlace] = useState(false);
+  const [formRechazo, setFormRechazo] = useState(false);
+  const transicion = async (datos, mensaje) => {
+    await amb.actualizarDocumento(doc.id, datos);
+    notificar(mensaje);
+    onGuardado();
+  };
   return (
     <Modal t={t} titulo={doc.nombre} subtitulo={`Versión ${doc.version} · ${doc.codigo || 'sin código'}`} onClose={onClose} ancho="max-w-2xl" pie={
       <Boton color={accent} onClick={onClose}>Cerrar</Boton>
@@ -138,6 +125,7 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
         <div className="flex flex-wrap items-center gap-2">
           <EstadoPill mapa={ESTADO_DOCUMENTO} valor={doc.estado} />
           {doc.responsable && <span className={`text-2xs ${t.muted}`}>Responsable: {doc.responsable}</span>}
+          {doc.sede && <span className={`text-2xs ${t.muted}`}>Sede: {doc.sede}</span>}
         </div>
         {doc.descripcion && <p className="text-xs">{doc.descripcion}</p>}
         <div className="grid grid-cols-2 gap-3 text-2xs">
@@ -147,26 +135,33 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
           <div><span className={t.muted}>Última actualización:</span> {fmtFecha(doc.updated_at?.slice(0, 10))}</div>
         </div>
         {doc.observaciones && <p className={`text-2xs italic ${t.muted}`}>{doc.observaciones}</p>}
+        {doc.rechazado && doc.motivoRechazo && (
+          <div className="rounded-xl border p-3 text-2xs" style={{ borderColor: '#DC262655', background: '#DC262610', color: '#DC2626' }}>
+            <span className="font-semibold">Motivo del rechazo:</span> {doc.motivoRechazo}
+          </div>
+        )}
 
-        <div className={`rounded-xl border p-3 ${t.border}`}>
-          <div className="text-2xs font-semibold mb-2">Enlace del documento</div>
-          {doc.archivo ? (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs truncate">{doc.archivo.nombre}</span>
-              <a href={doc.archivo.url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: accent }}>
-                <ExternalLink size={12} /> Abrir
-              </a>
-            </div>
-          ) : (
-            <p className={`text-xs ${t.muted}`}>Sin enlace cargado todavía.</p>
-          )}
-          {!readOnly && (
-            <Boton pequeno color={accent} icono={Link2} className="mt-2" onClick={() => setFormEnlace(true)}>
-              {doc.archivo ? 'Reemplazar enlace (nueva versión)' : 'Cargar enlace'}
-            </Boton>
-          )}
-        </div>
+        {!doc.noAplica && (
+          <div className={`rounded-xl border p-3 ${t.border}`}>
+            <div className="text-2xs font-semibold mb-2">Enlace del documento</div>
+            {doc.archivo ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs truncate">{doc.archivo.nombre}</span>
+                <a href={doc.archivo.url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-2xs font-semibold shrink-0" style={{ color: accent }}>
+                  <ExternalLink size={12} /> Abrir
+                </a>
+              </div>
+            ) : (
+              <p className={`text-xs ${t.muted}`}>Sin enlace cargado todavía.</p>
+            )}
+            {!readOnly && (
+              <Boton pequeno color={accent} icono={Link2} className="mt-2" onClick={() => setFormEnlace(true)}>
+                {doc.archivo ? 'Reemplazar enlace (nueva versión)' : 'Cargar enlace'}
+              </Boton>
+            )}
+          </div>
+        )}
 
         {doc.versiones?.length > 0 && (
           <div>
@@ -183,9 +178,25 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
         )}
 
         {!readOnly && !doc.archivado && (
-          <Boton pequeno color={accent} icono={Archive} onClick={async () => { await amb.archivarDocumento(doc.id); notificar('Documento archivado.'); onGuardado(); onClose(); }}>
-            Archivar documento
-          </Boton>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {doc.rechazado ? (
+              <Boton pequeno color={accent} icono={RotateCcw} onClick={() => transicion({ rechazado: false }, 'Documento reabierto para revisión.')}>
+                Reabrir revisión
+              </Boton>
+            ) : doc.enRevision ? (
+              <>
+                <Boton pequeno color="#16A34A" icono={Check} onClick={() => transicion({ enRevision: false }, 'Documento aprobado.')}>Aprobar</Boton>
+                <Boton pequeno color="#DC2626" icono={XCircle} onClick={() => setFormRechazo(true)}>Rechazar</Boton>
+              </>
+            ) : (
+              <Boton pequeno color={accent} icono={Send} onClick={() => transicion({ enRevision: true }, 'Documento enviado a revisión.')}>
+                Enviar a revisión
+              </Boton>
+            )}
+            <Boton pequeno color="#64748B" icono={Archive} onClick={async () => { await amb.archivarDocumento(doc.id); notificar('Documento archivado.'); onGuardado(); onClose(); }}>
+              Archivar
+            </Boton>
+          </div>
         )}
       </div>
       {formEnlace && (
@@ -195,70 +206,90 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
           onGuardar={async ({ url }) => { await amb.reemplazarArchivoDocumento(doc.id, { url }); notificar('Enlace guardado.'); onGuardado(); }}
         />
       )}
+      {formRechazo && (
+        <FormularioModal t={t} titulo="Rechazar documento" color="#DC2626" textoGuardar="Rechazar"
+          onClose={() => setFormRechazo(false)}
+          campos={[{ name: 'motivoRechazo', label: 'Motivo del rechazo', type: 'textarea', required: true, full: true }]}
+          onGuardar={async ({ motivoRechazo }) => transicion({ rechazado: true, motivoRechazo }, 'Documento rechazado.')}
+        />
+      )}
     </Modal>
   );
 }
 
 function DocumentosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
-  const [categoriaAbierta, setCategoriaAbierta] = useState(null);
-  const { datos: categorias, error, recargar } = useDatos(() => amb.listarCategorias(empresa, sede), [empresa, sede]);
-  const { datos: documentos, recargar: recargarDocs } = useDatos(
-    () => (categoriaAbierta ? amb.listarDocumentos(empresa, categoriaAbierta.id, sede) : Promise.resolve([])),
-    [empresa, sede, categoriaAbierta?.id],
+  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const { datos: categorias, error: errorCategorias } = useDatos(() => amb.listarCategorias(empresa, sede), [empresa, sede]);
+  const { datos: documentos, error, recargar } = useDatos(
+    () => amb.listarDocumentos(empresa, filtroCategoria || undefined, sede, filtroEstado || undefined),
+    [empresa, sede, filtroCategoria, filtroEstado],
   );
   const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
   const [formAbierto, setFormAbierto] = useState(false);
   const [verDoc, setVerDoc] = useState(null);
 
-  if (error) return <ErrorCarga t={t} mensaje={error} />;
-  if (!categorias) return <Cargando t={t} />;
+  if (error || errorCategorias) return <ErrorCarga t={t} mensaje={error || errorCategorias} />;
+  if (!documentos || !categorias) return <Cargando t={t} />;
 
-  const recargarTodo = () => { recargar(); recargarDocs(); };
-
-  if (!categoriaAbierta) {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {categorias.map(cat => <TarjetaCategoria key={cat.id} t={t} cat={cat} accent={accent} onAbrir={() => setCategoriaAbierta(cat)} />)}
-      </div>
-    );
-  }
+  const nombreCategoria = (id) => categorias.find(c => c.id === id)?.nombre || id;
+  const visibles = busqueda.trim()
+    ? documentos.filter(d => d.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()))
+    : documentos;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <button onClick={() => setCategoriaAbierta(null)} className={`inline-flex items-center gap-1 text-xs font-semibold ${t.muted}`}>
-          <ChevronLeft size={15} /> Todas las categorías
-        </button>
-        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Nuevo documento</Boton>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Biblioteca documental</h2>
+        {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)} disabled={!categorias.length}>Nuevo documento</Boton>}
       </div>
-      <div>
-        <h2 className="text-lg font-bold">{categoriaAbierta.nombre}</h2>
-        <p className={`text-xs ${t.muted}`}>{categoriaAbierta.codigo} · {categoriaAbierta.descripcion}</p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 border ${t.border} ${t.panel}`}>
+          <Search size={13} className={t.muted} />
+          <input type="text" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por nombre..."
+            className={`bg-transparent text-xs w-44 outline-none ${t.text}`} />
+        </div>
+        <select value={filtroCategoria} onChange={e => setFiltroCategoria(e.target.value)} className={`rounded-md px-2 py-1.5 text-xs border ${t.input}`}>
+          <option value="">Toda categoría</option>
+          {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+        <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} className={`rounded-md px-2 py-1.5 text-xs border ${t.input}`}>
+          <option value="">Todo estado</option>
+          {Object.keys(ESTADO_DOCUMENTO).map(e => <option key={e} value={e}>{ESTADO_DOCUMENTO[e].label}</option>)}
+        </select>
       </div>
-      <Tabla t={t} vacio="Sin documentos en esta categoría todavía." filas={documentos || []} onFila={d => setVerDoc(d)} columnas={[
+
+      <Tabla t={t} vacio="Sin documentos con estos filtros." filas={visibles} onFila={d => setVerDoc(d)} columnas={[
+        ...(empresa === 'TODAS' ? [{ key: 'empresa', label: 'Empresa', render: d => companyOf(d.empresa)?.nombre || d.empresa }] : []),
+        { key: 'categoria', label: 'Categoría', render: d => nombreCategoria(d.categoria) },
         { key: 'nombre', label: 'Nombre', render: d => <span className="font-semibold">{d.nombre}</span> },
+        { key: 'sede', label: 'Sede', render: d => d.sede || '—' },
         { key: 'responsable', label: 'Responsable' },
         { key: 'version', label: 'Versión', render: d => `v${d.version}` },
         { key: 'fechaVencimiento', label: 'Vencimiento', render: d => fmtFecha(d.fechaVencimiento) },
         { key: 'estado', label: 'Estado', render: d => <EstadoPill mapa={ESTADO_DOCUMENTO} valor={d.estado} /> },
       ]} />
-      {verDoc && <DetalleDocumento t={t} doc={verDoc} accent={accent} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargarTodo} />}
+      {verDoc && <DetalleDocumento t={t} doc={visibles.find(d => d.id === verDoc.id) || verDoc} accent={accent} readOnly={readOnly} notificar={notificar} onClose={() => setVerDoc(null)} onGuardado={recargar} />}
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo documento" color={accent} textoGuardar="Crear"
-          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '' }}
+          onClose={() => setFormAbierto(false)} inicial={{ sede: sede || '', categoria: filtroCategoria || '' }}
           campos={[
+            { name: 'categoria', label: 'Categoría', type: 'select', required: true, options: categorias.map(c => ({ value: c.id, label: c.nombre })) },
             { name: 'nombre', label: 'Nombre del documento', required: true },
-            { name: 'url', label: 'Enlace del documento', type: 'url', required: true },
+            { name: 'noAplica', label: 'Aplicabilidad', type: 'checkbox', placeholder: 'Esta categoría no aplica (sin documento que cargar)' },
+            { name: 'url', label: 'Enlace del documento', type: 'url', visible: v => !v.noAplica },
             { name: 'codigo', label: 'Código documental' },
-            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa, placeholder: 'Toda la empresa (sin sede)' }] : []),
+            ...(sedesEmpresa.length ? [{ name: 'sede', label: 'Sede', type: 'select', options: sedesEmpresa }] : []),
             { name: 'responsable', label: 'Responsable' },
-            { name: 'fechaElaboracion', label: 'Fecha de elaboración', type: 'date' },
-            { name: 'fechaAprobacion', label: 'Fecha de aprobación', type: 'date' },
-            { name: 'fechaVencimiento', label: 'Fecha de vencimiento', type: 'date' },
+            { name: 'fechaElaboracion', label: 'Fecha de elaboración', type: 'date', visible: v => !v.noAplica },
+            { name: 'fechaAprobacion', label: 'Fecha de aprobación', type: 'date', visible: v => !v.noAplica },
+            { name: 'fechaVencimiento', label: 'Fecha de vencimiento', type: 'date', visible: v => !v.noAplica },
             { name: 'descripcion', label: 'Descripción', type: 'textarea', full: true },
-            { name: 'observaciones', label: 'Observaciones', type: 'textarea', full: true },
+            { name: 'observaciones', label: 'Observaciones (p. ej. por qué no aplica)', type: 'textarea', full: true },
           ]}
-          onGuardar={async (datos) => { await amb.crearDocumento(empresa, { ...datos, categoria: categoriaAbierta.id }); notificar('Documento creado.'); recargarTodo(); }}
+          onGuardar={async (datos) => { await amb.crearDocumento(empresa, datos); notificar('Documento creado.'); recargar(); }}
         />
       )}
     </div>
