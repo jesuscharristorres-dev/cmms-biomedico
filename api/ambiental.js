@@ -8,24 +8,29 @@
 //     de su empresa activa; un id ajeno responde 404;
 //   - LECTURA solo consulta; escribir exige EMPRESA o SUPER_ADMIN.
 //
-// GET  ?recurso=resumen[&empresa=]                → tablero (indicadores + alertas)
-// GET  ?recurso=categorias[&empresa=]              → las 15 categorías + su estado agregado
-// GET  ?recurso=documentos[&empresa=][&categoria=] → lista de documentos
+// GET  ?recurso=resumen[&empresa=][&sede=]                → tablero (indicadores + alertas)
+// GET  ?recurso=categorias[&empresa=][&sede=]              → catálogo administrable + su estado agregado
+// GET  ?recurso=categoriasAdmin                            → catálogo completo (incl. inactivas) — SUPER_ADMIN
+// GET  ?recurso=documentos[&empresa=][&categoria=][&sede=] → lista de documentos
 // GET  ?recurso=documento&id=                      → un documento
-// GET  ?recurso=residuos[&empresa=]                → lista de registros de residuos (incl. RH1)
+// GET  ?recurso=residuos[&empresa=][&sede=]        → lista de registros de residuos (incl. RH1)
 // GET  ?recurso=gestores[&empresa=]                → catálogo de gestores ambientales
-// GET  ?recurso=manifiestos[&empresa=]             → manifiestos + certificado si lo tienen
-// GET  ?recurso=auditorias[&empresa=]              → lista de auditorías
+// GET  ?recurso=manifiestos[&empresa=][&sede=]     → manifiestos + certificado si lo tienen
+// GET  ?recurso=auditorias[&empresa=][&sede=]      → lista de auditorías
 // GET  ?recurso=auditoria&id=                      → una auditoría con sus hallazgos
-// GET  ?recurso=actividades[&empresa=][&tipo=]     → actividades periódicas
+// GET  ?recurso=actividades[&empresa=][&tipo=][&sede=] → actividades periódicas
 // GET  ?recurso=historial[&empresa=][&entidad=][&entidadId=] → trazabilidad
 // POST { accion, ... }                             → crear/editar cada una de las entidades de arriba
+//        crearCategoria/actualizarCategoria/cambiarEstadoCategoria exigen SUPER_ADMIN.
+//        `datos.sede` (texto libre, opcional) se acepta en documentos/residuos/manifiestos/
+//        auditorias/actividades — no es una dimensión de aislamiento (ver lib/ambiental.js).
 
 import { requireAuth } from '../lib/auth.js';
 import { empresaFilter, resolveEmpresaForWrite } from '../lib/tenancy.js';
 import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
 import {
   resumenCategorias, resumenTablero,
+  listarCategorias, crearCategoria, actualizarCategoria, cambiarEstadoCategoria,
   listarDocumentos, obtenerDocumento, crearDocumento, actualizarDocumento, reemplazarArchivoDocumento, archivarDocumento,
   listarResiduos, crearResiduo, actualizarResiduo, eliminarResiduo,
   listarGestores, crearGestor, actualizarGestor, agregarAutorizacionGestor,
@@ -42,17 +47,22 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
     const ctx = await requireAuth(req, { modulo: MODULO });
     const recurso = req.query?.recurso;
     const empresa = empresaFilter(ctx, req.query);
+    const sede = typeof req.query?.sede === 'string' && req.query.sede ? req.query.sede : null;
 
-    if (recurso === 'resumen') return res.status(200).json(await resumenTablero(ctx, empresa));
-    if (recurso === 'categorias') return res.status(200).json({ categorias: await resumenCategorias(ctx, empresa) });
-    if (recurso === 'documentos') return res.status(200).json({ documentos: await listarDocumentos(ctx, { empresa, categoria: req.query?.categoria }) });
+    if (recurso === 'resumen') return res.status(200).json(await resumenTablero(ctx, empresa, { sede }));
+    if (recurso === 'categorias') return res.status(200).json({ categorias: await resumenCategorias(ctx, empresa, { sede }) });
+    if (recurso === 'categoriasAdmin') {
+      if (!ctx.isSuperAdmin) throw new HttpError(403);
+      return res.status(200).json({ categorias: await listarCategorias({ incluirInactivas: true }) });
+    }
+    if (recurso === 'documentos') return res.status(200).json({ documentos: await listarDocumentos(ctx, { empresa, categoria: req.query?.categoria, sede }) });
     if (recurso === 'documento') return res.status(200).json({ documento: await obtenerDocumento(ctx, req.query?.id) });
-    if (recurso === 'residuos') return res.status(200).json({ residuos: await listarResiduos(ctx, { empresa }) });
+    if (recurso === 'residuos') return res.status(200).json({ residuos: await listarResiduos(ctx, { empresa, sede }) });
     if (recurso === 'gestores') return res.status(200).json({ gestores: await listarGestores(ctx, { empresa }) });
-    if (recurso === 'manifiestos') return res.status(200).json({ manifiestos: await listarManifiestos(ctx, { empresa }) });
-    if (recurso === 'auditorias') return res.status(200).json({ auditorias: await listarAuditorias(ctx, { empresa }) });
+    if (recurso === 'manifiestos') return res.status(200).json({ manifiestos: await listarManifiestos(ctx, { empresa, sede }) });
+    if (recurso === 'auditorias') return res.status(200).json({ auditorias: await listarAuditorias(ctx, { empresa, sede }) });
     if (recurso === 'auditoria') return res.status(200).json({ auditoria: await obtenerAuditoria(ctx, req.query?.id) });
-    if (recurso === 'actividades') return res.status(200).json({ actividades: await listarActividades(ctx, { empresa, tipo: req.query?.tipo }) });
+    if (recurso === 'actividades') return res.status(200).json({ actividades: await listarActividades(ctx, { empresa, tipo: req.query?.tipo, sede }) });
     if (recurso === 'historial') return res.status(200).json({ historial: await listarHistorial(ctx, { empresa, entidad: req.query?.entidad, entidadId: req.query?.entidadId }) });
     throw new HttpError(400, 'Recurso no válido.');
   }
@@ -63,6 +73,20 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { accion } = body;
   const usuario = ctx.user.nombre || ctx.user.email || 'usuario';
+
+  // Categorías documentales (catálogo administrable — SUPER_ADMIN, igual que lib/empresas.js)
+  if (accion === 'crearCategoria') {
+    if (!ctx.isSuperAdmin) throw new HttpError(403);
+    return res.status(201).json({ categoria: await crearCategoria(body.datos || {}, usuario) });
+  }
+  if (accion === 'actualizarCategoria') {
+    if (!ctx.isSuperAdmin) throw new HttpError(403);
+    return res.status(200).json({ categoria: await actualizarCategoria(body.id, body.datos || {}, usuario) });
+  }
+  if (accion === 'cambiarEstadoCategoria') {
+    if (!ctx.isSuperAdmin) throw new HttpError(403);
+    return res.status(200).json({ categoria: await cambiarEstadoCategoria(body.id, !!body.activa, usuario) });
+  }
 
   // Documentos
   if (accion === 'crearDocumento') {
