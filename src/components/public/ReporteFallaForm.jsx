@@ -301,7 +301,7 @@ export default function ReporteFallaForm({ onBack }) {
           <div className="text-4xl mb-3">✅</div>
           <h1 className="text-lg font-bold mb-2">Reporte enviado</h1>
           <p className={`text-sm mb-5 ${t.muted}`}>Ingeniería Biomédica ha sido notificada.</p>
-          <button onClick={onBack} className="rounded-md px-4 py-2 text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #173B6C 0%, #2F8FD1 100%)' }}>Volver</button>
+          <button onClick={onBack} className="rounded-md px-4 py-2 text-sm font-semibold text-white" style={{ background: '#173B6C' }}>Volver</button>
         </div>
       </div>
     );
@@ -372,7 +372,7 @@ export default function ReporteFallaForm({ onBack }) {
               </div>
             )}
 
-            <button type="submit" className="w-full rounded-md py-2.5 text-sm font-semibold mt-2 text-white" style={{ background: 'linear-gradient(135deg, #173B6C 0%, #2F8FD1 100%)' }}>Enviar reporte</button>
+            <button type="submit" className="w-full rounded-md py-2.5 text-sm font-semibold mt-2 text-white" style={{ background: '#173B6C' }}>Enviar reporte</button>
           </form>
         </div>
       </div>
