@@ -795,7 +795,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
   const sedesDisponibles = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
+    <div className="pb-10">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="flex items-start gap-3">
           <span className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style={{ background: gradiente }}>
