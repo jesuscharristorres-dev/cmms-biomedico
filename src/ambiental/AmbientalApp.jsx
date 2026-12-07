@@ -118,6 +118,10 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   const isSuper = user.role === 'SUPER_ADMIN';
   const misEmpresas = isSuper ? null : (user.empresa_ids?.length ? user.empresa_ids : (user.empresa_id ? [user.empresa_id] : []));
   const [empresa, setEmpresa] = useState(isSuper ? 'TODAS' : user.empresa_id);
+  // `sede`: contexto DENTRO de la empresa activa (ver GestionAmbiental → selector Empresa/Sede).
+  // Vive aquí, por encima de `nav`, para que se mantenga al navegar entre secciones — y se
+  // reinicia cada vez que cambia la empresa activa, porque las sedes de una no aplican a otra.
+  const [sede, setSede] = useState(null);
   const [cambiandoEmpresa, setCambiandoEmpresa] = useState(false);
   const [nav, setNav] = useState({ seccion: 'inicio', n: 0 });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -125,10 +129,12 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   const empresas = COMPANIES.filter(c => c.estado !== 'inactivo' || c.key === empresa);
   const puedeCambiar = isSuper || misEmpresas.length > 1;
   const cambiarEmpresa = (k) => {
-    if (isSuper) { setEmpresa(k); return; }
+    if (isSuper) { setEmpresa(k); setSede(null); return; }
     if (k === empresa || !misEmpresas.includes(k)) return;
     setCambiandoEmpresa(true);
     onSwitchEmpresa(k).catch(() => setCambiandoEmpresa(false));
+    // Si falla, App.jsx no remonta con una empresa nueva: `empresa` (estado de arriba) sigue
+    // siendo la misma, así que no hace falta reiniciar `sede` en el catch — sigue siendo válida.
   };
   const irASeccion = (k) => { setNav(v => ({ seccion: k, n: v.n + 1 })); setMobileNavOpen(false); };
   const empresaLabel = empresa === 'TODAS' ? 'Todas las empresas' : (companyOf(empresa)?.nombre || empresa);
@@ -186,6 +192,7 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
           <div className="absolute inset-0 overflow-y-auto p-4 sm:p-6">
             <GestionAmbiental t={t} readOnly={readOnly} empresaLabel={empresaLabel} empresa={empresa} empresas={empresas}
               onCambiarEmpresa={puedeCambiar ? cambiarEmpresa : undefined} permitirTodas={isSuper} cambiandoEmpresa={cambiandoEmpresa}
+              sede={sede} onCambiarSede={setSede}
               seccion={nav.seccion} onSeccion={(k) => setNav(v => ({ ...v, seccion: k }))} navegacion={nav.n}
               accent={accent} accentGradient={accentGradient} />
           </div>
