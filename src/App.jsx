@@ -935,7 +935,11 @@ function SidebarNav({ menu, onNavigate, nuevosReportes, accent, accentBg, t, dar
 /* ---------------------------------------------------------------- */
 
 function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
-  const [equipos, setEquipos] = useState([]);
+  // Arranca con lo último guardado en caché (si lo hay) en vez de vacío: así la tabla no
+  // parece "perder" el inventario mientras llega la respuesta del servidor — luego se
+  // reemplaza por los datos frescos en cuanto loadEquipos() resuelve.
+  const [equipos, setEquipos] = useState(() => cacheGet(EQUIPOS_KEY, []));
+  const [equiposCargando, setEquiposCargando] = useState(true);
   const dark = false; // modo oscuro quitado — t = uiTheme(dark) siempre resuelve la variante clara
   const [menu, setMenu] = useState('dashboard');
   // MULTIEMPRESA: el SUPER_ADMIN empieza en "Todas" y puede filtrar por cualquier empresa.
@@ -992,7 +996,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
   const [formatoTempHumedad, setFormatoTempHumedad] = useState({});
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  useEffect(() => { loadEquipos().then(setEquipos); }, [dataVersion]);
+  useEffect(() => { loadEquipos().then(e => { setEquipos(e); setEquiposCargando(false); }); }, [dataVersion]);
   useEffect(() => { loadReportes().then(setReportesFalla); }, [dataVersion]);
   // Notificación en vivo: si otra pestaña del mismo navegador refresca la caché local, esta la recoge de inmediato.
   useEffect(() => {
@@ -1650,7 +1654,7 @@ function MainApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
         {menu === 'empresas' && isSuper && <EmpresasPage equipos={equipos} t={t} onSelect={(k) => { changeCompany(k); setMenu('inventario'); }} />}
         {(menu === 'inventario' || ((menu === 'mantenimientos' || menu === 'calibraciones' || menu === 'correctivos') && !readOnly)) && (
           <InventarioPage
-            mode={menu} equipos={filtered} t={t} accent={accent} accentBg={accentBg}
+            mode={menu} equipos={filtered} cargando={equiposCargando} t={t} accent={accent} accentBg={accentBg}
             filters={filters} setFilters={setFilters} onChangeSede={changeSede} search={search} setSearch={setSearch}
             searchText={searchText} setSearchText={setSearchText}
             sort={sort} setSort={setSort} uniqueVals={uniqueVals} activeCompany={activeCompany}

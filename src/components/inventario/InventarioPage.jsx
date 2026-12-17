@@ -43,7 +43,7 @@ function EliminarEquipoDialog({ equipo, onCancel, onConfirm, t }) {
   );
 }
 
-export default function InventarioPage({ mode, equipos, t, accentBg, filters, setFilters, onChangeSede, search, setSearch, searchText, setSearchText, setSort, uniqueVals, onOpen, onObs, onAdd, onDuplicate, onRemove, onExport, onImport, activeCompany, onClearFilters, readOnly, selectedId }) {
+export default function InventarioPage({ mode, equipos, cargando, t, accentBg, filters, setFilters, onChangeSede, search, setSearch, searchText, setSearchText, setSort, uniqueVals, onOpen, onObs, onAdd, onDuplicate, onRemove, onExport, onImport, activeCompany, onClearFilters, readOnly, selectedId }) {
   const year = new Date().getFullYear();
   const title = { inventario: 'Inventario de equipos', mantenimientos: 'Mantenimientos preventivos', calibraciones: 'Calibraciones', correctivos: 'Correctivos' }[mode];
   // Filtro por mes del mantenimiento — exclusivo de la vista "Mantenimientos preventivos",
@@ -170,7 +170,10 @@ export default function InventarioPage({ mode, equipos, t, accentBg, filters, se
               </tr>
             </thead>
             <tbody>
-              {equipos.length === 0 && (
+              {equipos.length === 0 && cargando && (
+                <tr><td colSpan={22} className={`text-center py-8 text-xs ${t.muted}`}>Cargando inventario…</td></tr>
+              )}
+              {equipos.length === 0 && !cargando && (
                 <tr><td colSpan={22} className={`text-center py-8 text-xs ${t.muted}`}>Sin equipos — usa "Agregar equipo" para empezar</td></tr>
               )}
               {equipos.map(e => {
