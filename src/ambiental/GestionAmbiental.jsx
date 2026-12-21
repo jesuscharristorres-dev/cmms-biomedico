@@ -10,6 +10,7 @@ import {
   Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
   AlertTriangle, FileWarning, FileX2, FileClock, Plus, Search,
   ExternalLink, Link2, History, Archive, Check, MapPin, Send, XCircle, RotateCcw,
+  Calendar, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import * as amb from './ambientalService';
 import { companyOf } from '../data/empresas.js';
@@ -590,6 +591,113 @@ function PlanesAmbiental({ t, empresa, sede }) {
 }
 
 /* ---------------------------------------------------------------- */
+/* CALENDARIO DE PENDIENTES — combina actividades programadas         */
+/* (fechaPrevista) y vencimientos de documentos (fechaVencimiento) en  */
+/* un solo calendario mensual, marcando el día con el nombre que      */
+/* corresponde (tipo de actividad o documento).                       */
+/* ---------------------------------------------------------------- */
+const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+// Agrupa por fecha (YYYY-MM-DD) los pendientes a marcar en el calendario: actividades
+// todavía programadas y documentos con fecha de vencimiento (se excluyen archivados y los
+// que no aplican, que no representan un pendiente real).
+function eventosPorFecha(actividades, documentos) {
+  const mapa = {};
+  const agregar = (fecha, evento) => {
+    const clave = String(fecha || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(clave)) return;
+    (mapa[clave] = mapa[clave] || []).push(evento);
+  };
+  (actividades || []).filter(a => a.estado === 'programada' && a.fechaPrevista).forEach(a => {
+    agregar(a.fechaPrevista, { tipo: 'actividad', titulo: TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo, color: ESTADO_ACTIVIDAD.programada.color });
+  });
+  (documentos || []).filter(d => d.fechaVencimiento && !d.archivado && d.estado !== 'no_aplica').forEach(d => {
+    agregar(d.fechaVencimiento, { tipo: 'documento', titulo: d.nombre, color: (ESTADO_DOCUMENTO[d.estado] || ESTADO_DOCUMENTO.vigente).color });
+  });
+  return mapa;
+}
+
+function CalendarioPendientes({ t, empresa, sede, accent }) {
+  const [mesActual, setMesActual] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); });
+  const [diaSeleccionado, setDiaSeleccionado] = useState(null);
+  const { datos: actividades, error: errorAct } = useDatos(() => amb.listarActividades(empresa, undefined, sede), [empresa, sede]);
+  const { datos: documentos, error: errorDoc } = useDatos(() => amb.listarDocumentos(empresa, undefined, sede), [empresa, sede]);
+
+  if (errorAct || errorDoc) return <ErrorCarga t={t} mensaje={errorAct || errorDoc} />;
+  if (!actividades || !documentos) return <Cargando t={t} texto="Cargando calendario…" />;
+
+  const eventos = eventosPorFecha(actividades, documentos);
+  const anio = mesActual.getFullYear();
+  const mes = mesActual.getMonth();
+  const primerDiaSemana = (new Date(anio, mes, 1).getDay() + 6) % 7; // 0 = lunes
+  const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+  const celdas = [...Array(primerDiaSemana).fill(null), ...Array.from({ length: diasEnMes }, (_, i) => i + 1)];
+  const hoy = new Date().toISOString().slice(0, 10);
+  const claveFecha = (d) => `${anio}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const eventosDelDia = diaSeleccionado ? (eventos[diaSeleccionado] || []) : [];
+
+  return (
+    <Card t={t} titulo="Calendario de pendientes" icono={Calendar} color={accent}>
+      <div className="flex items-center justify-between mb-3">
+        <button type="button" onClick={() => setMesActual(new Date(anio, mes - 1, 1))} aria-label="Mes anterior"
+          className={`w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-500/10 ${t.muted}`}>
+          <ChevronLeft size={16} />
+        </button>
+        <span className="text-sm font-bold">{MESES[mes]} {anio}</span>
+        <button type="button" onClick={() => setMesActual(new Date(anio, mes + 1, 1))} aria-label="Mes siguiente"
+          className={`w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-500/10 ${t.muted}`}>
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {DIAS_SEMANA.map(d => <div key={d} className={`text-3xs uppercase font-semibold py-1 ${t.muted}`}>{d}</div>)}
+        {celdas.map((d, i) => {
+          if (!d) return <div key={`vacio-${i}`} />;
+          const clave = claveFecha(d);
+          const items = eventos[clave] || [];
+          const esHoy = clave === hoy;
+          const seleccionado = clave === diaSeleccionado;
+          return (
+            <button type="button" key={clave} onClick={() => setDiaSeleccionado(seleccionado ? null : clave)}
+              title={items.map(e => e.titulo).join(', ') || undefined}
+              className={`relative aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 text-2xs border transition ${seleccionado ? '' : t.border} ${esHoy ? 'font-bold' : ''}`}
+              style={seleccionado ? { borderColor: accent, background: accent + '1A' } : esHoy ? { borderColor: accent + '80' } : {}}>
+              <span>{d}</span>
+              {items.length > 0 && (
+                <span className="flex gap-0.5">
+                  {items.slice(0, 3).map((e, idx) => <span key={idx} className="w-1.5 h-1.5 rounded-full" style={{ background: e.color }} />)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {diaSeleccionado ? (
+        <div className={`mt-3 pt-3 border-t ${t.border}`}>
+          <div className="text-2xs font-semibold mb-1.5">{fmtFecha(diaSeleccionado)}</div>
+          {eventosDelDia.length === 0 ? (
+            <p className={`text-xs ${t.muted}`}>Sin pendientes para este día.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {eventosDelDia.map((e, i) => (
+                <li key={i} className="flex items-center gap-2 text-xs">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: e.color }} />
+                  <span className={`text-3xs uppercase font-semibold shrink-0 ${t.muted}`}>{e.tipo === 'documento' ? 'Documento' : 'Actividad'}</span>
+                  <span className="truncate">{e.titulo}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <p className={`text-3xs mt-3 ${t.muted}`}>Haz clic en un día para ver el detalle. Cada punto es una actividad programada o el vencimiento de un documento; pasa el cursor sobre el día para ver el nombre.</p>
+      )}
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------- */
 /* ACTIVIDADES PERIÓDICAS                                            */
 /* ---------------------------------------------------------------- */
 function ActividadesAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
@@ -605,6 +713,7 @@ function ActividadesAmbiental({ t, empresa, sede, accent, readOnly, notificar })
         <h2 className="text-lg font-bold">Actividades ambientales periódicas</h2>
         {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)}>Programar actividad</Boton>}
       </div>
+      <CalendarioPendientes t={t} empresa={empresa} sede={sede} accent={accent} />
       <Tabla t={t} vacio="Sin actividades programadas todavía." filas={actividades} columnas={[
         { key: 'tipo', label: 'Tipo', render: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo },
         { key: 'frecuencia', label: 'Frecuencia' },
