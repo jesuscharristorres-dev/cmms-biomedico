@@ -14,7 +14,7 @@
 //                                             expediente y de funciones del cargo.
 
 import { requireAuth } from '../lib/auth.js';
-import { empresaFilter, resolveEmpresaForWrite, assertKeyedWrite } from '../lib/tenancy.js';
+import { empresaFilter, resolveEmpresaForWrite, assertKeyedWrite, assertEmpresaParticipaEnModulo } from '../lib/tenancy.js';
 import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
 import { kv } from '../lib/db.js';
 import {
@@ -39,7 +39,9 @@ export default withErrors('api/rrhh', 'No se pudo acceder a la base de datos de 
     const ctx = await requireAuth(req, { modulo: MODULO });
     const recurso = req.query?.recurso;
     if (recurso === 'colaboradores' || recurso === 'resumen') {
-      const exps = await listarExpedientes(ctx, empresaFilter(ctx, req.query));
+      const empresa = empresaFilter(ctx, req.query);
+      if (ctx.isSuperAdmin) await assertEmpresaParticipaEnModulo(empresa, MODULO);
+      const exps = await listarExpedientes(ctx, empresa);
       if (recurso === 'resumen') return res.status(200).json(resumenTablero(exps));
       return res.status(200).json({ colaboradores: exps.map(e => resumenColaborador(e)) });
     }
@@ -49,7 +51,7 @@ export default withErrors('api/rrhh', 'No se pudo acceder a la base de datos de 
     }
     if (recurso === 'cargos') {
       const empresa = empresaDeCargos(ctx, req.query?.empresa);
-      if (ctx.isSuperAdmin) await assertKeyedWrite(ctx, empresa); // valida que exista
+      if (ctx.isSuperAdmin) await assertKeyedWrite(ctx, empresa, { modulo: MODULO }); // valida que exista y participe
       return res.status(200).json({ cargos: await listarCargos(empresa) });
     }
     throw new HttpError(400, 'Recurso no válido.');
@@ -64,7 +66,7 @@ export default withErrors('api/rrhh', 'No se pudo acceder a la base de datos de 
 
   if (accion === 'crearColaborador') {
     const datos = body.datos && typeof body.datos === 'object' ? body.datos : {};
-    const empresa = await resolveEmpresaForWrite(ctx, datos.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, datos.empresa, { modulo: MODULO });
     const exp = await crearColaborador(empresa, datos, usuario);
     return res.status(201).json({ id: exp.id });
   }
@@ -84,7 +86,7 @@ export default withErrors('api/rrhh', 'No se pudo acceder a la base de datos de 
   }
 
   if (accion === 'guardarDocumentoCargo' || accion === 'agregarCargo' || accion === 'eliminarCargo') {
-    const empresa = await assertKeyedWrite(ctx, empresaDeCargos(ctx, body.empresa));
+    const empresa = await assertKeyedWrite(ctx, empresaDeCargos(ctx, body.empresa), { modulo: MODULO });
     if (accion === 'guardarDocumentoCargo') await guardarDocumentoCargo(empresa, body.id, body.url);
     else if (accion === 'agregarCargo') await agregarCargo(empresa, body.cargo, body.url);
     else await eliminarCargo(empresa, body.id);

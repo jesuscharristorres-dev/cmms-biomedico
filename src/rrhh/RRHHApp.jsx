@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import GestionHumana from './GestionHumana';
 import AuthUserContext from '../context/AuthUserContext.js';
-import { COMPANIES, companyOf } from '../data/empresas.js';
+import { COMPANIES, companyOf, participaEnModulo } from '../data/empresas.js';
 import { ROLE_LABELS } from '../data/roles.js';
 import { uiTheme } from '../utils/theme.js';
 import { COLOR_RRHH, COLOR_RRHH_CLARO } from './formato';
@@ -113,7 +113,7 @@ export default function RRHHApp({ user, entorno, onLogout, onSwitchEmpresa, read
   const [nav, setNav] = useState({ seccion: 'inicio', n: 0 });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const empresas = COMPANIES.filter(c => c.estado !== 'inactivo' || c.key === empresa);
+  const empresas = COMPANIES.filter(c => (c.estado !== 'inactivo' && participaEnModulo(c, 'rrhh')) || c.key === empresa);
   const puedeCambiar = isSuper || misEmpresas.length > 1;
   const cambiarEmpresa = (k) => {
     if (isSuper) { setEmpresa(k); return; }

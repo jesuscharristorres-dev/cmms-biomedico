@@ -219,6 +219,25 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
     }
   };
 
+  // Participación de una empresa en un módulo OPCIONAL (rrhh/ambiental) — Biomédica no se
+  // puede desactivar, toda empresa la usa. Desactivar no borra ni oculta sus registros ya
+  // creados: solo la quita de ese módulo (selectores y acceso nuevo) hasta reactivarla.
+  const participa = (e, modulo) => !(e.modulos_desactivados || []).includes(modulo);
+  const toggleParticipacion = async (e) => {
+    const activos = e.modulos_desactivados || [];
+    const yaParticipa = participa(e, moduloVista);
+    const label = MODULOS_INFO.find(m => m.key === moduloVista)?.label || moduloVista;
+    if (yaParticipa && !window.confirm(`¿Quitar a ${e.nombre} de ${label}? Sus registros ahí se conservan, pero deja de aparecer en el módulo hasta que la reactives.`)) return;
+    const modulos_desactivados = yaParticipa ? [...activos, moduloVista] : activos.filter(m => m !== moduloVista);
+    try {
+      await adminApi('empresas', { method: 'PATCH', id: e.id, body: { modulos_desactivados } });
+      setMsg({ type: 'success', text: `${e.nombre} ${yaParticipa ? 'ya no participa' : 'vuelve a participar'} en ${label}.` });
+      await refrescarGlobal();
+    } catch (err) {
+      setMsg({ type: 'error', text: err.message });
+    }
+  };
+
   const q = busqueda.trim().toLowerCase();
   const lista = (empresas || []).filter(e => !q || [e.nombre, e.nit, e.email, e.id].filter(Boolean).join(' ').toLowerCase().includes(q));
   // Sedes de una empresa EN el módulo que se está viendo (Biomédica = la lista base).
@@ -269,6 +288,9 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
                   </div>
                   <Badge color={ESTADO_HEX[e.estado] || '#94A3B8'}>{e.estado}</Badge>
                 </div>
+                {moduloVista !== 'biomedica' && !participa(e, moduloVista) && (
+                  <div className="mb-2"><Badge color="#94A3B8">No participa en este módulo</Badge></div>
+                )}
                 <div className={`text-2xs space-y-0.5 mb-3 ${t.muted}`}>
                   {e.direccion && <div className="flex items-center gap-1"><MapPin size={11} /> {e.direccion}</div>}
                   {(e.telefono || e.email) && <div>{[e.telefono, e.email].filter(Boolean).join(' · ')}</div>}
@@ -278,10 +300,15 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
                     {' · '}<b>{e.usuarios}</b> usuario{e.usuarios !== 1 ? 's' : ''}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button size="sm" t={t} icon={Pencil} onClick={() => setModal(e)}>
                     {moduloVista === 'biomedica' ? 'Editar' : `Editar sedes de ${MODULOS_INFO.find(m => m.key === moduloVista)?.label}`}
                   </Button>
+                  {moduloVista !== 'biomedica' && (
+                    <Button size="sm" t={t} icon={Power} onClick={() => toggleParticipacion(e)}>
+                      {participa(e, moduloVista) ? 'Quitar de este módulo' : 'Agregar a este módulo'}
+                    </Button>
+                  )}
                   <Button size="sm" t={t} icon={Power} onClick={() => toggleEstado(e)}>{e.estado === 'activo' ? 'Desactivar' : 'Activar'}</Button>
                 </div>
               </div>

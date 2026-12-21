@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import GestionAmbiental from './GestionAmbiental';
 import AuthUserContext from '../context/AuthUserContext.js';
-import { COMPANIES, companyOf } from '../data/empresas.js';
+import { COMPANIES, companyOf, participaEnModulo } from '../data/empresas.js';
 import { ROLE_LABELS } from '../data/roles.js';
 import { uiTheme } from '../utils/theme.js';
 import { shade } from '../utils/color.js';
@@ -160,7 +160,7 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   const [nav, setNav] = useState(() => ({ seccion: leerYLimpiarSeccionPendiente(), n: 0 }));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const empresas = COMPANIES.filter(c => c.estado !== 'inactivo' || c.key === empresa);
+  const empresas = COMPANIES.filter(c => (c.estado !== 'inactivo' && participaEnModulo(c, 'ambiental')) || c.key === empresa);
   const puedeCambiar = isSuper || misEmpresas.length > 1;
   const cambiarEmpresa = (k) => {
     if (isSuper) { setEmpresa(k); setSede(null); return; }

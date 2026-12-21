@@ -456,6 +456,40 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.equal(npMedical.body.porSede.length, 6); // ya probado arriba: 5 sedes + balde "sin sede"
   });
 
+  test('modulos_desactivados: una empresa puede no participar en Ambiental, sin perder sus registros ya creados', async () => {
+    const ambMeideCrudo = await crearUsuario(superCookie, 'amb2@meide.test', { empresa: 'MEIDE', modulos: ['ambiental'] });
+    const doc = await call(ambiental, { method: 'POST', cookie: ambMeideCrudo, body: {
+      accion: 'crearDocumento', datos: { categoria: 'rh1', nombre: 'RH1 MEIDE', url: 'https://drive.google.com/meide' },
+    } });
+    assert.equal(doc.status, 201, JSON.stringify(doc.body));
+
+    const desactivar = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'MEIDE' }, cookie: superCookie,
+      body: { modulos_desactivados: ['ambiental'] },
+    });
+    assert.equal(desactivar.status, 200, JSON.stringify(desactivar.body));
+    assert.deepEqual(desactivar.body.empresa.modulos_desactivados, ['ambiental']);
+
+    // El usuario de MEIDE con 'ambiental' asignado queda bloqueado (su EMPRESA ya no participa),
+    // aunque su cuenta siga teniendo el módulo marcado.
+    const bloqueado = await call(ambiental, { query: { recurso: 'categorias' }, cookie: ambMeideCrudo });
+    assert.equal(bloqueado.status, 403, JSON.stringify(bloqueado.body));
+
+    // SUPER_ADMIN pidiendo explícitamente esa empresa también queda bloqueado.
+    const bloqueadoSuper = await call(ambiental, { query: { recurso: 'resumenPorSede', empresa: 'MEIDE' }, cookie: superCookie });
+    assert.equal(bloqueadoSuper.status, 403, JSON.stringify(bloqueadoSuper.body));
+
+    // Reactivar el módulo restaura el acceso, y el documento creado antes de desactivar sigue ahí.
+    const reactivar = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'MEIDE' }, cookie: superCookie,
+      body: { modulos_desactivados: [] },
+    });
+    assert.equal(reactivar.status, 200, JSON.stringify(reactivar.body));
+    const restaurado = await call(ambiental, { query: { recurso: 'documentos', empresa: 'MEIDE' }, cookie: ambMeideCrudo });
+    assert.equal(restaurado.status, 200, JSON.stringify(restaurado.body));
+    assert.ok(restaurado.body.documentos.some(d => d.id === doc.body.documento.id));
+  });
+
   test('tablero: resumen con indicadores documentales y operativos reales (no datos ficticios)', async () => {
     const r = await call(ambiental, { query: { recurso: 'resumen' }, cookie: ambMacromed });
     assert.equal(r.status, 200);
