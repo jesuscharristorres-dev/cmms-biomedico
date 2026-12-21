@@ -1,38 +1,21 @@
 // src/components/admin/AdminUsuariosPage.jsx
 import { useState, useEffect } from 'react';
-import { Search, Save, Pencil, Power, Trash2, UserPlus, Stethoscope, Handshake, Leaf, Building2 } from 'lucide-react';
+import { Search, Save, Pencil, Power, Trash2, UserPlus, Building2 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi.js';
 import { formatFechaCorta } from '../../utils/fechas.js';
 import { ROLE_LABELS } from '../../data/roles.js';
+import { MODULOS_INFO } from '../../data/modulos.js';
 import { Button, Badge, Field, TextInput, SelectInput } from '../ui.jsx';
 import { ESTADO_HEX } from '../../data/estadoHex.js';
-import { AdminMensaje, FieldError, AdminModal } from './AdminPrimitives.jsx';
+import { AdminMensaje, FieldError, AdminModal, ChipToggle } from './AdminPrimitives.jsx';
 
 /* ---------- Usuarios ---------- */
 
 const ROLES_USUARIO = ['EMPRESA', 'LECTURA', 'SUPER_ADMIN'];
-// Áreas a las que se puede dar acceso (lib/usuarios.js → MODULOS), con el mismo ícono y color
-// de marca que cada módulo ya usa en su propia pantalla de login (LoginScreen.jsx → TEMAS).
-// Gestión Humana guarda datos personales y de salud: solo entra quien tenga la casilla marcada.
-const MODULOS_USUARIO = [
-  { key: 'biomedica', label: 'Biomédica', icon: Stethoscope, color: '#173B6C' },
-  { key: 'rrhh', label: 'Gestión Humana', icon: Handshake, color: '#C2410C' },
-  { key: 'ambiental', label: 'Gestión Ambiental', icon: Leaf, color: '#15803D' },
-];
+// Áreas a las que se puede dar acceso (lib/usuarios.js → MODULOS). Gestión Humana guarda datos
+// personales y de salud: solo entra quien tenga la casilla marcada.
+const MODULOS_USUARIO = MODULOS_INFO;
 const modulosDeUi = (u) => (Array.isArray(u?.modulos) ? u.modulos : ['biomedica']);
-
-// Botón tipo "chip": seleccionado se tiñe con su propio color de marca, no seleccionado queda
-// neutro — mismo patrón visual en Empresas y Módulos, en vez de la grilla de checkboxes plana.
-function ChipToggle({ active, color, icon: Icon, t, onClick, children }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={active}
-      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-2xs font-medium transition-all active:scale-[0.96] ${active ? '' : `${t.input} ${t.muted} hover:opacity-80`}`}
-      style={active ? { background: `${color}18`, borderColor: `${color}66`, color } : undefined}>
-      {Icon && <Icon size={13} style={active ? { color } : undefined} />}
-      {children}
-    </button>
-  );
-}
 
 function UsuarioFormModal({ t, accent, usuario, empresas, onClose, onSaved }) {
   const editando = !!usuario;

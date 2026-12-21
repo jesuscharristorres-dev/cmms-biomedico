@@ -17,6 +17,19 @@ export function FieldError({ error }) {
   return error ? <span className="text-3xs" style={{ color: '#DC2626' }}>{error}</span> : null;
 }
 
+// Botón tipo "chip": seleccionado se tiñe con su propio color de marca, no seleccionado queda
+// neutro — mismo patrón visual en Empresas y Usuarios, en vez de la grilla de checkboxes plana.
+export function ChipToggle({ active, color, icon: Icon, t, onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-2xs font-medium transition-all active:scale-[0.96] ${active ? '' : `${t.input} ${t.muted} hover:opacity-80`}`}
+      style={active ? { background: `${color}18`, borderColor: `${color}66`, color } : undefined}>
+      {Icon && <Icon size={13} style={active ? { color } : undefined} />}
+      {children}
+    </button>
+  );
+}
+
 export function AdminModal({ t, accent, subtitulo, titulo, onClose, children, footer }) {
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">

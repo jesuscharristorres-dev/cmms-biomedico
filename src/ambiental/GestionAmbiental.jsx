@@ -13,7 +13,7 @@ import {
   Calendar, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import * as amb from './ambientalService';
-import { companyOf } from '../data/empresas.js';
+import { companyOf, sedesDeModulo } from '../data/empresas.js';
 import {
   COLOR_AMBIENTAL, ESTADO_DOCUMENTO, CLASIFICACION_HALLAZGO, ESTADO_HALLAZGO,
   ESTADO_PLAN, ESTADO_ACTIVIDAD, NIVEL_ALERTA, TIPO_ACTIVIDAD_LABEL, UNIDADES_RESIDUO,
@@ -251,7 +251,7 @@ function DocumentosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) 
     () => amb.listarDocumentos(empresa, filtroCategoria || undefined, sede, filtroEstado || undefined),
     [empresa, sede, filtroCategoria, filtroEstado],
   );
-  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   const [formAbierto, setFormAbierto] = useState(false);
   const [verDoc, setVerDoc] = useState(null);
 
@@ -327,7 +327,7 @@ function DocumentosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) 
 function ResiduosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
   const { datos: residuos, error, recargar } = useDatos(() => amb.listarResiduos(empresa, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
-  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!residuos) return <Cargando t={t} />;
   return (
@@ -414,7 +414,7 @@ function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar })
   const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [certificarId, setCertificarId] = useState(null);
-  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!manifiestos) return <Cargando t={t} />;
   const nombreGestor = (id) => gestores?.find(g => g.id === id)?.razonSocial || id;
@@ -531,7 +531,7 @@ function AuditoriasAmbiental({ t, empresa, sede, accent, readOnly, notificar }) 
   const { datos: auditorias, error, recargar } = useDatos(() => amb.listarAuditorias(empresa, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [verId, setVerId] = useState(null);
-  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!auditorias) return <Cargando t={t} />;
   const abierta = auditorias.find(a => a.id === verId);
@@ -704,7 +704,7 @@ function ActividadesAmbiental({ t, empresa, sede, accent, readOnly, notificar })
   const { datos: actividades, error, recargar } = useDatos(() => amb.listarActividades(empresa, undefined, sede), [empresa, sede]);
   const [formAbierto, setFormAbierto] = useState(false);
   const [ejecutarId, setEjecutarId] = useState(null);
-  const sedesEmpresa = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!actividades) return <Cargando t={t} />;
   return (
@@ -840,7 +840,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
   const gradiente = accentGradient || `linear-gradient(135deg, ${COLOR_AMBIENTAL} 0%, #22C55E 100%)`;
   // Segundo nivel del contexto Empresa → Sede: solo tiene sentido con UNA empresa concreta
   // elegida (con "Todas las empresas" no hay un catálogo de sedes único al que aplicarlo).
-  const sedesDisponibles = empresa !== 'TODAS' ? (companyOf(empresa)?.sedes || []) : [];
+  const sedesDisponibles = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
 
   return (
     <div className="pb-10">

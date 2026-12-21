@@ -41,9 +41,35 @@ export function empresaToCompany(e) {
     color,
     gradient: base && base.color === color ? base.gradient : `linear-gradient(135deg, ${color} 0%, ${shade(color, 0.25)} 100%)`,
     sedes: Array.isArray(e.sedes) && e.sedes.length ? e.sedes : ['Principal'],
+    // `sedesModulos`: por módulo, la lista de sedes propia cuando la empresa la configuró
+    // distinta de `sedes` (ver sedesDeModulo() más abajo y lib/empresas.js → sedes_modulos).
+    sedesModulos: e.sedes_modulos && typeof e.sedes_modulos === 'object' ? e.sedes_modulos : {},
+    // `modulosDesactivados`: módulos opcionales en los que esta empresa NO participa — ver
+    // participaEnModulo() más abajo y lib/empresas.js → modulos_desactivados.
+    modulosDesactivados: Array.isArray(e.modulos_desactivados) ? e.modulos_desactivados : [],
     logo: e.logo || base?.logo || '',
   };
 }
+
+/** Sedes que debe usar un módulo para esta empresa (ya resuelta vía COMPANIES/companyOf): las
+ * suyas propias si las tiene, o si no, las mismas de Biomédica — mismo criterio que
+ * sedesDeModulo() en lib/empresas.js. */
+export function sedesDeModulo(company, modulo) {
+  const propias = company?.sedesModulos?.[modulo];
+  return (Array.isArray(propias) && propias.length ? propias : company?.sedes) || [];
+}
+
+// Módulos "opcionales" en los que una empresa puede no participar — mismo criterio que
+// MODULOS_CON_SEDES_PROPIAS en lib/empresas.js y en src/data/modulos.js.
+const MODULOS_OPCIONALES = ['rrhh', 'ambiental'];
+
+/** ¿Esta empresa (ya resuelta vía COMPANIES/companyOf) participa en `modulo`? Biomédica
+ * siempre es `true` — mismo criterio que empresaParticipaEnModulo() en lib/empresas.js. */
+export function participaEnModulo(company, modulo) {
+  if (!MODULOS_OPCIONALES.includes(modulo)) return true;
+  return !(Array.isArray(company?.modulosDesactivados) && company.modulosDesactivados.includes(modulo));
+}
+
 export function setCompanies(empresas) {
   if (!Array.isArray(empresas) || empresas.length === 0) return;
   COMPANIES.splice(0, COMPANIES.length, ...empresas.map(empresaToCompany));

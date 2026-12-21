@@ -27,7 +27,7 @@
 //        auditorias/actividades — no es una dimensión de aislamiento (ver lib/ambiental.js).
 
 import { requireAuth } from '../lib/auth.js';
-import { empresaFilter, resolveEmpresaForWrite } from '../lib/tenancy.js';
+import { empresaFilter, resolveEmpresaForWrite, assertEmpresaParticipaEnModulo } from '../lib/tenancy.js';
 import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
 import {
   resumenCategorias, resumenTablero, resumenPorSede,
@@ -48,6 +48,9 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
     const ctx = await requireAuth(req, { modulo: MODULO });
     const recurso = req.query?.recurso;
     const empresa = empresaFilter(ctx, req.query);
+    // Un usuario de empresa ya quedó bloqueado en requireAuth si su empresa no participa en
+    // este módulo; falta este caso: SUPER_ADMIN pidiendo explícitamente una empresa que no.
+    if (ctx.isSuperAdmin) await assertEmpresaParticipaEnModulo(empresa, MODULO);
     const sede = typeof req.query?.sede === 'string' && req.query.sede ? req.query.sede : null;
 
     if (recurso === 'resumen') return res.status(200).json(await resumenTablero(ctx, empresa, { sede }));
@@ -92,7 +95,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Documentos
   if (accion === 'crearDocumento') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ documento: await crearDocumento(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'actualizarDocumento') {
@@ -107,7 +110,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Residuos
   if (accion === 'crearResiduo') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ residuo: await crearResiduo(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'actualizarResiduo') {
@@ -120,7 +123,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Gestores
   if (accion === 'crearGestor') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ gestor: await crearGestor(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'actualizarGestor') {
@@ -132,7 +135,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Manifiestos + certificados
   if (accion === 'crearManifiesto') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ manifiesto: await crearManifiesto(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'vincularCertificado') {
@@ -141,7 +144,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Auditorías, hallazgos y planes de acción
   if (accion === 'crearAuditoria') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ auditoria: await crearAuditoria(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'agregarHallazgo') {
@@ -153,7 +156,7 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
 
   // Actividades periódicas
   if (accion === 'crearActividad') {
-    const empresa = await resolveEmpresaForWrite(ctx, body.empresa);
+    const empresa = await resolveEmpresaForWrite(ctx, body.empresa, { modulo: MODULO });
     return res.status(201).json({ actividad: await crearActividad(empresa, body.datos || {}, usuario) });
   }
   if (accion === 'registrarEjecucionActividad') {
