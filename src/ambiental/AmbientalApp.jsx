@@ -130,6 +130,20 @@ function MenuAmbiental({ t, dark, accent, accentGradient, seccion, onSeccion, on
   );
 }
 
+// Para un usuario con varias empresas, `onSwitchEmpresa` hace que App.jsx vuelva a montar
+// este componente de cero con la empresa nueva (cambia la `key` en App.jsx) — así no queda
+// estado de la empresa anterior a medio cargar. Pero eso también perdía en qué sección estaba
+// el usuario (siempre volvía a "Inicio", incluso si estaba viendo la Biblioteca documental):
+// se guarda la sección actual justo antes de pedir el cambio, y el remonte la recupera.
+const SECCION_PENDIENTE_KEY = 'ambiental:seccionPendienteTrasCambioEmpresa';
+function leerYLimpiarSeccionPendiente() {
+  try {
+    const v = window.sessionStorage.getItem(SECCION_PENDIENTE_KEY);
+    if (v) window.sessionStorage.removeItem(SECCION_PENDIENTE_KEY);
+    return v || 'inicio';
+  } catch { return 'inicio'; }
+}
+
 // `onSwitchEmpresa`: cambia la empresa ACTIVA de la sesión (usuario con varias empresas);
 // App.jsx vuelve a montar este componente con la empresa nueva.
 export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa, readOnly }) {
@@ -143,7 +157,7 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   // reinicia cada vez que cambia la empresa activa, porque las sedes de una no aplican a otra.
   const [sede, setSede] = useState(null);
   const [cambiandoEmpresa, setCambiandoEmpresa] = useState(false);
-  const [nav, setNav] = useState({ seccion: 'inicio', n: 0 });
+  const [nav, setNav] = useState(() => ({ seccion: leerYLimpiarSeccionPendiente(), n: 0 }));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const empresas = COMPANIES.filter(c => c.estado !== 'inactivo' || c.key === empresa);
@@ -151,6 +165,7 @@ export default function AmbientalApp({ user, entorno, onLogout, onSwitchEmpresa,
   const cambiarEmpresa = (k) => {
     if (isSuper) { setEmpresa(k); setSede(null); return; }
     if (k === empresa || !misEmpresas.includes(k)) return;
+    try { window.sessionStorage.setItem(SECCION_PENDIENTE_KEY, nav.seccion); } catch { /* best-effort */ }
     setCambiandoEmpresa(true);
     onSwitchEmpresa(k).catch(() => setCambiandoEmpresa(false));
     // Si falla, App.jsx no remonta con una empresa nueva: `empresa` (estado de arriba) sigue
