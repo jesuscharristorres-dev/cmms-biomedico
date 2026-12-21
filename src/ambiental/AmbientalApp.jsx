@@ -7,7 +7,7 @@
 import { useContext, useState } from 'react';
 import {
   Leaf, LayoutDashboard, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
-  CalendarClock, FileBarChart, X, Menu, UserCog, AlertTriangle, Lock, Settings,
+  CalendarClock, X, Menu, UserCog, AlertTriangle, Lock, Settings,
 } from 'lucide-react';
 import GestionAmbiental from './GestionAmbiental';
 import AuthUserContext from '../context/AuthUserContext.js';
@@ -36,7 +36,8 @@ const GRUPOS_SECCIONES = [
     { key: 'auditorias', label: 'Auditorías', icon: ShieldCheck },
     { key: 'planes', label: 'Planes de mejoramiento', icon: ListChecks },
     { key: 'actividades', label: 'Actividades ambientales', icon: CalendarClock },
-    { key: 'reportes', label: 'Reportes', icon: FileBarChart },
+    // 'reportes' se quitó del menú a pedido del usuario: era la única forma de llegar a esa
+    // pantalla, así que se eliminó también el componente ReportesAmbiental en GestionAmbiental.jsx.
   ] },
   { titulo: 'Administración', soloSuperAdmin: true, items: [
     { key: 'categorias', label: 'Categorías documentales', icon: Settings },
