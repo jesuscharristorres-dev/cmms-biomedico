@@ -1807,6 +1807,14 @@ function AppInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
 
+  // Corrige en silencio la preferencia de módulo guardada (ver más abajo) cuando no calza con
+  // los módulos del usuario — sin pasar por cerrarSesion ni por el aviso de "no autorizado".
+  useEffect(() => {
+    const onCorregirModulo = (e) => { setModuloElegido(e.detail); guardarModulo(e.detail); };
+    window.addEventListener('cmms:corregir-modulo', onCorregirModulo);
+    return () => window.removeEventListener('cmms:corregir-modulo', onCorregirModulo);
+  }, []);
+
   useInactivityLogout({
     active: authed === true,
     onActivity: () => setSessionWarning(false),
@@ -1814,17 +1822,27 @@ function AppInner() {
     onTimeout: () => cerrarSesion('Tu sesión se cerró automáticamente por inactividad.'),
   });
 
-  // Nunca se "cae" en silencio a otro módulo: si el módulo pedido no es uno de los asignados al
-  // usuario, se cierra la sesión y se vuelve al login con un aviso — la elección de a qué
-  // módulo entrar es siempre del usuario (o de /api/login al autenticar), nunca del cliente.
-  // Reutiliza el mismo evento/listener de "cmms:unauthorized" de arriba (que sí hace el
-  // cerrarSesion real) en vez de llamarlo aquí directamente, para no disparar un setState
-  // síncrono dentro del cuerpo del efecto.
+  // Si el módulo pedido no es uno de los asignados al usuario, hay dos casos muy distintos:
+  //
+  // 1) `moduloActivo` viene puesto (el usuario lo eligió ahora mismo, en esta misma sesión, o
+  //    /api/login lo fijó al autenticar): un mismatch aquí es real (el admin le quitó el acceso
+  //    a ESE módulo mientras lo tenía abierto) y sí amerita cerrar la sesión y avisar.
+  // 2) `moduloActivo` es null y lo único que no calza es `moduloElegido`, la preferencia
+  //    guardada en localStorage de la ÚLTIMA vez que se usó este navegador (ver
+  //    leerModuloGuardado) — típicamente de otro usuario, o de un módulo que a este usuario ya
+  //    no le asignan. Esto se repetía en CADA refresco de página (bug reportado: "cada vez que
+  //    refresco se va al login"), cerrando una sesión que en realidad seguía siendo válida. Aquí
+  //    no hay nada que el servidor haya revocado recién: simplemente se autocorrige la
+  //    preferencia guardada al primer módulo que sí tiene, sin cerrar sesión ni mostrar aviso.
   useEffect(() => {
-    if (authed && user && !moduloAutorizado) {
+    if (!authed || !user || moduloAutorizado) return;
+    if (moduloActivo) {
       window.dispatchEvent(new Event('cmms:unauthorized'));
+    } else {
+      window.dispatchEvent(new CustomEvent('cmms:corregir-modulo', { detail: permitidosModulo[0] || 'biomedica' }));
     }
-  }, [authed, user, moduloAutorizado]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed, user, moduloAutorizado, moduloActivo, permitidosModulo.join(',')]);
 
   // Cuenta regresiva SOLO visual del aviso (el cierre real lo dispara useInactivityLogout).
   useEffect(() => {
@@ -1846,7 +1864,18 @@ function AppInner() {
   }
 
   if (!authed) {
-    if (!showLogin && !sessionNotice) {
+    // Un cierre AUTOMÁTICO (sessionNotice puesto por cerrarSesion: inactividad, 401, módulo
+    // revocado) ya no manda al formulario de login con el error encima — se queda en la
+    // landing, con el aviso como una barra descartable arriba (pedido del usuario: "es mejor
+    // que se salga y quede en el landing page"). Un cierre manual (sessionNotice vacío) sigue
+    // el flujo normal de abajo.
+    if (sessionNotice) {
+      return (
+        <LandingPage notice={sessionNotice} onReportarFalla={() => setPublicView('reporte')}
+          onIniciarSesion={(id) => { setSessionNotice(''); elegirModulo(id === 'gh' ? 'rrhh' : id === 'amb' ? 'ambiental' : 'biomedica'); setShowLogin(true); }} />
+      );
+    }
+    if (!showLogin) {
       return (
         <LandingPage onReportarFalla={() => setPublicView('reporte')}
           onIniciarSesion={(id) => { elegirModulo(id === 'gh' ? 'rrhh' : id === 'amb' ? 'ambiental' : 'biomedica'); setShowLogin(true); }} />
@@ -1855,10 +1884,9 @@ function AppInner() {
     return (
       <LoginScreen
         modulo={moduloElegido}
-        notice={sessionNotice}
         onLogin={() => { setSessionNotice(''); checkSession(); }}
         onReportarFalla={() => setPublicView('reporte')}
-        onBack={sessionNotice ? undefined : () => setShowLogin(false)}
+        onBack={() => setShowLogin(false)}
       />
     );
   }

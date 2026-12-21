@@ -298,8 +298,9 @@ function Lead({ children, center, style }) {
 
 /* ------------------------------ página ------------------------------ */
 
-export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
+export default function LandingPage({ onIniciarSesion, onReportarFalla, notice }) {
   const [scrolled, setScrolled] = useState(false);
+  const [noticeVisible, setNoticeVisible] = useState(!!notice);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(null); // null | 'terminos' | 'datos'
@@ -358,6 +359,16 @@ export default function LandingPage({ onIniciarSesion, onReportarFalla }) {
   return (
     <div className="pig min-h-dvh" style={{ fontFamily: FUENTE, color: '#0B1220', background: '#F8FAFC', overflowX: 'hidden' }}>
       <style>{LANDING_STYLES}</style>
+
+      {notice && noticeVisible && (
+        <div role="status" style={{ position: 'fixed', left: 0, right: 0, top: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '10px 24px', background: '#FEF2F2', borderBottom: '1px solid #FECACA', color: '#991B1B', fontSize: 14, fontWeight: 500, textAlign: 'center' }}>
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNoticeVisible(false)} aria-label="Cerrar aviso"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991B1B', display: 'inline-flex', padding: 2 }}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* ===== NAV — fija; se vuelve blanca translúcida al desplazarse ===== */}
       <header style={{ position: 'fixed', left: 0, right: 0, top: 0, zIndex: 50, transition: 'background-color .35s ease, padding .35s ease, box-shadow .35s ease, border-color .35s ease', ...navBg }}>
