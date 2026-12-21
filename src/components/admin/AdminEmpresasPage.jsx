@@ -15,6 +15,7 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
     nombre: empresa?.nombre || '', nit: empresa?.nit || '', direccion: empresa?.direccion || '',
     telefono: empresa?.telefono || '', email: empresa?.email || '', estado: empresa?.estado || 'activo',
     color: empresa?.color || '#2F8FD1', sedes: (empresa?.sedes || []).join('\n'),
+    sedesAmbiental: (empresa?.sedes_ambiental || []).join('\n'),
   }));
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
@@ -30,7 +31,12 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
     setGuardando(true);
     setError('');
     try {
-      const body = { ...form, sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean) };
+      const { sedesAmbiental, ...resto } = form;
+      const body = {
+        ...resto,
+        sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean),
+        sedes_ambiental: sedesAmbiental.split(/[\n,]/).map(x => x.trim()).filter(Boolean),
+      };
       const data = editando
         ? await adminApi('empresas', { method: 'PATCH', id: empresa.id, body })
         : await adminApi('empresas', { method: 'POST', body });
@@ -67,6 +73,13 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
           <textarea rows={4} value={form.sedes} onChange={e => patch('sedes', e.target.value)}
             className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
           <FieldError error={errores.sedes} />
+        </Field>
+        <Field label="Sedes en Gestión Ambiental (una por línea)">
+          <textarea rows={4} value={form.sedesAmbiental} onChange={e => patch('sedesAmbiental', e.target.value)}
+            placeholder="Vacío = usar las mismas sedes de arriba"
+            className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
+          <p className={`text-3xs mt-1 ${t.muted}`}>Solo si Ambiental debe mostrar una lista distinta (p. ej. menos sedes que Biomédica). Vacío = usa las mismas sedes de arriba.</p>
+          <FieldError error={errores.sedes_ambiental} />
         </Field>
       </div>
       {!editando && <p className={`text-3xs mt-3 ${t.muted}`}>El identificador interno de la empresa se genera a partir del nombre y no cambia aunque luego se edite el nombre.</p>}

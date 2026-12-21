@@ -41,8 +41,18 @@ export function empresaToCompany(e) {
     color,
     gradient: base && base.color === color ? base.gradient : `linear-gradient(135deg, ${color} 0%, ${shade(color, 0.25)} 100%)`,
     sedes: Array.isArray(e.sedes) && e.sedes.length ? e.sedes : ['Principal'],
+    // `sedesAmbiental`: solo cuando la empresa tiene configurada una lista propia para Gestión
+    // Ambiental distinta de `sedes` (ver sedesAmbientalDe() más abajo y lib/empresas.js).
+    sedesAmbiental: Array.isArray(e.sedes_ambiental) && e.sedes_ambiental.length ? e.sedes_ambiental : undefined,
     logo: e.logo || base?.logo || '',
   };
+}
+
+/** Sedes que debe usar Gestión Ambiental para esta empresa (ya resuelto COMPANIES/companyOf):
+ * las suyas propias si las tiene, o si no, las mismas de Biomédica — mismo criterio que
+ * sedesAmbientalDe() en lib/empresas.js. */
+export function sedesAmbientalDe(company) {
+  return (company?.sedesAmbiental?.length ? company.sedesAmbiental : company?.sedes) || [];
 }
 export function setCompanies(empresas) {
   if (!Array.isArray(empresas) || empresas.length === 0) return;
