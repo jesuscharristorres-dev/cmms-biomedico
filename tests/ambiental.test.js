@@ -426,6 +426,36 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.deepEqual(todas.body.porSede, []);
   });
 
+  test('sedes_modulos.ambiental: una empresa puede configurar para Ambiental una lista de sedes distinta de la de Biomédica', async () => {
+    const ambDiagnostik = await crearUsuario(superCookie, 'amb@diagnostik.test', { empresa: 'DIAGNOSTIK', modulos: ['ambiental'] });
+
+    // DIAGNOSTIK en Biomédica sigue con sus 2 sedes (Bogotá Galán, Villavicencio), pero
+    // Ambiental solo debe seguir "Bogotá" (consolidando Bogotá Galán en una sola etiqueta).
+    const patch = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'DIAGNOSTIK' }, cookie: superCookie,
+      body: { sedes_modulos: { ambiental: ['Bogotá', 'Villavicencio'] } },
+    });
+    assert.equal(patch.status, 200, JSON.stringify(patch.body));
+    assert.deepEqual(patch.body.empresa.sedes, ['Bogotá Galán', 'Villavicencio'], 'Biomédica no cambia');
+    assert.deepEqual(patch.body.empresa.sedes_modulos, { ambiental: ['Bogotá', 'Villavicencio'] });
+
+    const doc = await call(ambiental, { method: 'POST', cookie: ambDiagnostik, body: {
+      accion: 'crearDocumento', datos: { categoria: 'rh1', nombre: 'RH1 Bogotá', sede: 'Bogotá', url: 'https://drive.google.com/d' },
+    } });
+    assert.equal(doc.status, 201, JSON.stringify(doc.body));
+
+    const r = await call(ambiental, { query: { recurso: 'resumenPorSede', empresa: 'DIAGNOSTIK' }, cookie: ambDiagnostik });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    // Solo "Bogotá" y "Villavicencio" (de sedes_modulos.ambiental) — nunca "Bogotá Galán", que es de Biomédica.
+    assert.deepEqual(r.body.porSede.map(s => s.sede).sort(), ['Bogotá', 'Villavicencio']);
+    assert.equal(r.body.porSede.find(s => s.sede === 'Bogotá').documentos, 1);
+
+    // Sin sedes_modulos.ambiental configurada, una empresa sigue viendo en Ambiental las
+    // mismas sedes que en Biomédica (compatibilidad con todas las que no necesitan la excepción).
+    const npMedical = await call(ambiental, { query: { recurso: 'resumenPorSede', empresa: 'NP MEDICAL' }, cookie: ambNpMedical });
+    assert.equal(npMedical.body.porSede.length, 6); // ya probado arriba: 5 sedes + balde "sin sede"
+  });
+
   test('tablero: resumen con indicadores documentales y operativos reales (no datos ficticios)', async () => {
     const r = await call(ambiental, { query: { recurso: 'resumen' }, cookie: ambMacromed });
     assert.equal(r.status, 200);

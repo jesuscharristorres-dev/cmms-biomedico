@@ -3,9 +3,10 @@ import { useState, useEffect } from 'react';
 import { Search, Plus, Save, Pencil, Power, MapPin, Link2 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi.js';
 import { setCompanies } from '../../data/empresas.js';
+import { MODULOS_CON_SEDES_PROPIAS } from '../../data/modulos.js';
 import { Button, Badge, Field, TextInput, SelectInput } from '../ui.jsx';
 import { ESTADO_HEX } from '../../data/estadoHex.js';
-import { AdminMensaje, FieldError, AdminModal } from './AdminPrimitives.jsx';
+import { AdminMensaje, FieldError, AdminModal, ChipToggle } from './AdminPrimitives.jsx';
 
 /* ---------- Empresas ---------- */
 
@@ -16,10 +17,27 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
     telefono: empresa?.telefono || '', email: empresa?.email || '', estado: empresa?.estado || 'activo',
     color: empresa?.color || '#2F8FD1', sedes: (empresa?.sedes || []).join('\n'),
   }));
+  // Por módulo (rrhh, ambiental): sedes propias, distintas de las de Biomédica arriba. Vacío =
+  // ese módulo usa las mismas de Biomédica. Un módulo solo se "activa" (aparece su textarea)
+  // si ya tiene sedes configuradas; si no, el chip queda disponible para activarlo.
+  const sedesModulos = empresa?.sedes_modulos || {};
+  const [sedesPorModulo, setSedesPorModulo] = useState(() => {
+    const init = {};
+    MODULOS_CON_SEDES_PROPIAS.forEach(m => { init[m.key] = (sedesModulos[m.key] || []).join('\n'); });
+    return init;
+  });
+  const [modulosActivos, setModulosActivos] = useState(() => new Set(
+    MODULOS_CON_SEDES_PROPIAS.filter(m => (sedesModulos[m.key] || []).length).map(m => m.key),
+  ));
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const patch = (k, v) => { setForm(f => ({ ...f, [k]: v })); setErrores(e => ({ ...e, [k]: undefined })); };
+  const toggleModulo = (key) => setModulosActivos(s => {
+    const n = new Set(s);
+    n.has(key) ? n.delete(key) : n.add(key);
+    return n;
+  });
 
   const guardar = async () => {
     const locales = {};
@@ -30,7 +48,13 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
     setGuardando(true);
     setError('');
     try {
-      const body = { ...form, sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean) };
+      const sedes_modulos = {};
+      MODULOS_CON_SEDES_PROPIAS.forEach(m => {
+        sedes_modulos[m.key] = modulosActivos.has(m.key)
+          ? sedesPorModulo[m.key].split(/[\n,]/).map(x => x.trim()).filter(Boolean)
+          : [];
+      });
+      const body = { ...form, sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean), sedes_modulos };
       const data = editando
         ? await adminApi('empresas', { method: 'PATCH', id: empresa.id, body })
         : await adminApi('empresas', { method: 'POST', body });
@@ -70,6 +94,29 @@ function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
         </Field>
       </div>
       {!editando && <p className={`text-3xs mt-3 ${t.muted}`}>El identificador interno de la empresa se genera a partir del nombre y no cambia aunque luego se edite el nombre.</p>}
+
+      <div className="mt-4 pt-4 border-t border-dashed">
+        <div className="text-2xs font-semibold mb-1">Sedes por módulo</div>
+        <p className={`text-3xs mb-2 ${t.muted}`}>
+          No siempre un módulo necesita las mismas sedes que Biomédica arriba. Activa un módulo para darle su propia
+          lista; si lo dejas apagado, usa las sedes de Biomédica.
+        </p>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {MODULOS_CON_SEDES_PROPIAS.map(m => (
+            <ChipToggle key={m.key} t={t} icon={m.icon} color={m.color} active={modulosActivos.has(m.key)} onClick={() => toggleModulo(m.key)}>
+              {m.label}
+            </ChipToggle>
+          ))}
+        </div>
+        {MODULOS_CON_SEDES_PROPIAS.filter(m => modulosActivos.has(m.key)).map(m => (
+          <Field key={m.key} label={`Sedes en ${m.label} (una por línea)`}>
+            <textarea rows={3} value={sedesPorModulo[m.key]} onChange={e => setSedesPorModulo(s => ({ ...s, [m.key]: e.target.value }))}
+              placeholder="Vacío = usar las mismas sedes de Biomédica arriba"
+              className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
+            <FieldError error={errores.sedes_modulos} />
+          </Field>
+        ))}
+      </div>
     </AdminModal>
   );
 }

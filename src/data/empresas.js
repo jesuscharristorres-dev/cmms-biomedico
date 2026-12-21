@@ -41,9 +41,21 @@ export function empresaToCompany(e) {
     color,
     gradient: base && base.color === color ? base.gradient : `linear-gradient(135deg, ${color} 0%, ${shade(color, 0.25)} 100%)`,
     sedes: Array.isArray(e.sedes) && e.sedes.length ? e.sedes : ['Principal'],
+    // `sedesModulos`: por módulo, la lista de sedes propia cuando la empresa la configuró
+    // distinta de `sedes` (ver sedesDeModulo() más abajo y lib/empresas.js → sedes_modulos).
+    sedesModulos: e.sedes_modulos && typeof e.sedes_modulos === 'object' ? e.sedes_modulos : {},
     logo: e.logo || base?.logo || '',
   };
 }
+
+/** Sedes que debe usar un módulo para esta empresa (ya resuelta vía COMPANIES/companyOf): las
+ * suyas propias si las tiene, o si no, las mismas de Biomédica — mismo criterio que
+ * sedesDeModulo() en lib/empresas.js. */
+export function sedesDeModulo(company, modulo) {
+  const propias = company?.sedesModulos?.[modulo];
+  return (Array.isArray(propias) && propias.length ? propias : company?.sedes) || [];
+}
+
 export function setCompanies(empresas) {
   if (!Array.isArray(empresas) || empresas.length === 0) return;
   COMPANIES.splice(0, COMPANIES.length, ...empresas.map(empresaToCompany));
