@@ -1,7 +1,7 @@
 // src/ambiental/GestionAmbiental.jsx
 // Módulo GESTIÓN AMBIENTAL de la Plataforma Integral de Gestión: documentación (15
 // categorías), residuos, gestores, manifiestos/certificados, auditorías/hallazgos/planes de
-// acción, actividades periódicas y reportes. Toda la lectura/escritura pasa por
+// acción y actividades periódicas. Toda la lectura/escritura pasa por
 // ambientalService.js → api/ambiental.js, que aplica el permiso del módulo y el aislamiento
 // por empresa. Se monta dentro de AmbientalApp (misma sesión/empresas/tema que Biomédica/RRHH).
 
@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Leaf, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
   AlertTriangle, FileWarning, FileX2, FileClock, Plus, Search,
-  ExternalLink, Link2, History, Archive, Check, Download, MapPin, Send, XCircle, RotateCcw,
+  ExternalLink, Link2, History, Archive, Check, MapPin, Send, XCircle, RotateCcw,
 } from 'lucide-react';
 import * as amb from './ambientalService';
 import { companyOf } from '../data/empresas.js';
@@ -645,67 +645,6 @@ function ActividadesAmbiental({ t, empresa, sede, accent, readOnly, notificar })
 }
 
 /* ---------------------------------------------------------------- */
-/* REPORTES — exportación a Excel de cada colección                 */
-/* ---------------------------------------------------------------- */
-function ReportesAmbiental({ t, empresa, sede, accent, notificar }) {
-  const [exportando, setExportando] = useState(null);
-  const exportar = async (nombre, cargar, columnas) => {
-    setExportando(nombre);
-    try {
-      const datos = await cargar();
-      const { default: writeXlsxFile } = await import('write-excel-file/browser');
-      const filas = [
-        columnas.map(c => ({ value: c.label, fontWeight: 'bold' })),
-        ...datos.map(d => columnas.map(c => ({ value: c.get(d) ?? '' }))),
-      ];
-      await writeXlsxFile(filas, { sheet: nombre }).toFile(`${nombre}.xlsx`);
-      notificar(`Reporte "${nombre}" exportado.`);
-    } catch (err) {
-      notificar(err.message || 'No se pudo generar el reporte.');
-    } finally { setExportando(null); }
-  };
-  const reportes = [
-    { key: 'documentos', label: 'Documentos por categoría y estado', cargar: () => amb.listarDocumentos(empresa, undefined, sede), columnas: [
-      { label: 'Categoría', get: d => d.categoria }, { label: 'Nombre', get: d => d.nombre }, { label: 'Estado', get: d => d.estado },
-      { label: 'Sede', get: d => d.sede || '' }, { label: 'Responsable', get: d => d.responsable }, { label: 'Vencimiento', get: d => d.fechaVencimiento },
-    ] },
-    { key: 'residuos', label: 'Generación de residuos', cargar: () => amb.listarResiduos(empresa, sede), columnas: [
-      { label: 'Fecha', get: r => r.fecha }, { label: 'Área', get: r => r.area }, { label: 'Tipo', get: r => r.tipoResiduo },
-      { label: 'Cantidad', get: r => r.cantidad }, { label: 'Unidad', get: r => r.unidad }, { label: 'RH1', get: r => r.esRH1 ? 'Sí' : 'No' }, { label: 'Sede', get: r => r.sede || '' },
-    ] },
-    { key: 'manifiestos', label: 'Manifiestos y certificados', cargar: () => amb.listarManifiestos(empresa, sede), columnas: [
-      { label: 'N° manifiesto', get: m => m.numeroManifiesto }, { label: 'Fecha recolección', get: m => m.fechaRecoleccion },
-      { label: 'Residuo', get: m => m.tipoResiduo }, { label: 'Certificado', get: m => m.certificado?.numero || '' }, { label: 'Sede', get: m => m.sede || '' },
-    ] },
-    { key: 'auditorias', label: 'Auditorías y hallazgos', cargar: () => amb.listarAuditorias(empresa, sede), columnas: [
-      { label: 'Fecha', get: a => a.fecha }, { label: 'Alcance', get: a => a.alcance }, { label: 'Hallazgos', get: a => a.hallazgos.length },
-      { label: 'Abiertos', get: a => a.hallazgos.filter(h => h.estado !== 'cerrado').length }, { label: 'Sede', get: a => a.sede || '' },
-    ] },
-    { key: 'actividades', label: 'Actividades ambientales', cargar: () => amb.listarActividades(empresa, undefined, sede), columnas: [
-      { label: 'Tipo', get: a => TIPO_ACTIVIDAD_LABEL[a.tipo] || a.tipo }, { label: 'Fecha prevista', get: a => a.fechaPrevista }, { label: 'Estado', get: a => a.estado }, { label: 'Sede', get: a => a.sede || '' },
-    ] },
-  ];
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-bold">Reportes</h2>
-      <p className={`text-xs ${t.muted}`}>Exporta la información real almacenada (respeta el aislamiento por empresa).</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {reportes.map(r => (
-          <Card key={r.key} t={t}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">{r.label}</span>
-              <Boton pequeno color={accent} icono={Download} disabled={exportando === r.key} onClick={() => exportar(r.key, r.cargar, r.columnas)}>
-                {exportando === r.key ? 'Generando…' : 'Exportar'}
-              </Boton>
-            </div>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------- */
 /* ADMINISTRACIÓN — categorías documentales (catálogo global, SUPER_ADMIN)  */
 /* ---------------------------------------------------------------- */
 function CategoriasAdmin({ t, accent, notificar }) {
@@ -869,7 +808,6 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
       {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} sede={sede} />}
       {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
-      {seccion === 'reportes' && <ReportesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} notificar={notificar} />}
       {seccion === 'categorias' && <CategoriasAdmin t={t} accent={accent} notificar={notificar} />}
       <Aviso mensaje={aviso} onCerrar={() => setAviso('')} />
     </div>
