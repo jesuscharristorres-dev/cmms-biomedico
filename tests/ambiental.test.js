@@ -426,8 +426,15 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.deepEqual(todas.body.porSede, []);
   });
 
-  test('sedes_modulos.ambiental: una empresa puede configurar para Ambiental una lista de sedes distinta de la de Biomédica', async () => {
+  test('sedes_modulos.ambiental: una empresa puede configurar para Ambiental una lista de sedes distinta de la de Biomédica, totalmente independiente', async () => {
     const ambDiagnostik = await crearUsuario(superCookie, 'amb@diagnostik.test', { empresa: 'DIAGNOSTIK', modulos: ['ambiental'] });
+
+    // Tras la migración 008, DIAGNOSTIK ya arrancó con una COPIA de sus sedes de Biomédica en
+    // sedes_modulos.ambiental (y en .rrhh) — nunca una referencia en vivo.
+    const antes = await call(admin, { query: { resource: 'empresas' }, cookie: superCookie });
+    const diagAntes = antes.body.empresas.find(e => e.id === 'DIAGNOSTIK');
+    assert.deepEqual(diagAntes.sedes_modulos.ambiental, ['Bogotá Galán', 'Villavicencio']);
+    assert.deepEqual(diagAntes.sedes_modulos.rrhh, ['Bogotá Galán', 'Villavicencio']);
 
     // DIAGNOSTIK en Biomédica sigue con sus 2 sedes (Bogotá Galán, Villavicencio), pero
     // Ambiental solo debe seguir "Bogotá" (consolidando Bogotá Galán en una sola etiqueta).
@@ -437,7 +444,10 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     });
     assert.equal(patch.status, 200, JSON.stringify(patch.body));
     assert.deepEqual(patch.body.empresa.sedes, ['Bogotá Galán', 'Villavicencio'], 'Biomédica no cambia');
-    assert.deepEqual(patch.body.empresa.sedes_modulos, { ambiental: ['Bogotá', 'Villavicencio'] });
+    assert.deepEqual(patch.body.empresa.sedes_modulos.ambiental, ['Bogotá', 'Villavicencio']);
+    // Guardar Ambiental no toca la lista de rrhh, aunque el PATCH no la haya mencionado (fusión,
+    // no reemplazo del mapa completo — ver actualizarEmpresa en lib/empresas.js).
+    assert.deepEqual(patch.body.empresa.sedes_modulos.rrhh, ['Bogotá Galán', 'Villavicencio'], 'rrhh no se pierde al guardar ambiental');
 
     const doc = await call(ambiental, { method: 'POST', cookie: ambDiagnostik, body: {
       accion: 'crearDocumento', datos: { categoria: 'rh1', nombre: 'RH1 Bogotá', sede: 'Bogotá', url: 'https://drive.google.com/d' },
@@ -450,10 +460,49 @@ describe('Gestión Ambiental — endpoint y aislamiento', () => {
     assert.deepEqual(r.body.porSede.map(s => s.sede).sort(), ['Bogotá', 'Villavicencio']);
     assert.equal(r.body.porSede.find(s => s.sede === 'Bogotá').documentos, 1);
 
-    // Sin sedes_modulos.ambiental configurada, una empresa sigue viendo en Ambiental las
-    // mismas sedes que en Biomédica (compatibilidad con todas las que no necesitan la excepción).
+    // Editar DESPUÉS las sedes de Biomédica (agregar una sede nueva, sin equipos) no cambia en
+    // nada las de Ambiental — cada módulo es independiente desde la creación de la empresa.
+    // Nota: el equipo sembrado de prueba para DIAGNOSTIK está en "Chapinero" (ver SEDES en
+    // tests/helpers.js), así que se conserva esa sede en la lista para no chocar con el bloqueo
+    // de "sedes con equipos" — eso no es lo que está bajo prueba aquí.
+    const patchBiomedica = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'DIAGNOSTIK' }, cookie: superCookie,
+      body: { sedes: ['Bogotá Galán', 'Villavicencio', 'Chapinero', 'Sede Nueva'] },
+    });
+    assert.equal(patchBiomedica.status, 200, JSON.stringify(patchBiomedica.body));
+    assert.deepEqual(patchBiomedica.body.empresa.sedes_modulos.ambiental, ['Bogotá', 'Villavicencio'], 'Ambiental no se entera del cambio en Biomédica');
+
+    // Cada empresa ya seedeada tiene su propia copia en Ambiental (snapshot de la migración
+    // 008), no una referencia en vivo a Biomédica — mismo resultado de antes, por otro camino.
     const npMedical = await call(ambiental, { query: { recurso: 'resumenPorSede', empresa: 'NP MEDICAL' }, cookie: ambNpMedical });
     assert.equal(npMedical.body.porSede.length, 6); // ya probado arriba: 5 sedes + balde "sin sede"
+  });
+
+  test('sedes_modulos nunca activa el bloqueo de "sedes con equipos" — esa protección es solo de Biomédica', async () => {
+    // NP MEDICAL tiene equipos reales en, entre otras, "Bogotá Samper" (sembrados en
+    // datosHeredados()/EMPRESAS_SEED). Quitar esa sede de Ambiental debe funcionar sin
+    // problema, aunque jamás se podría quitar de `sedes` (Biomédica) mientras tenga equipos ahí.
+    const soloAmbiental = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'NP MEDICAL' }, cookie: superCookie,
+      body: { sedes_modulos: { ambiental: ['Tunja'] } },
+    });
+    assert.equal(soloAmbiental.status, 200, JSON.stringify(soloAmbiental.body));
+    assert.deepEqual(soloAmbiental.body.empresa.sedes_modulos.ambiental, ['Tunja']);
+    assert.deepEqual(soloAmbiental.body.empresa.sedes, ['Bogotá Samper', 'Bogotá Sur', 'Fontibón', 'Girardot', 'Tunja'], 'Biomédica intacta');
+
+    // Restaurar, para no afectar otras pruebas de este archivo que asumen las 5 sedes de NP MEDICAL.
+    await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'NP MEDICAL' }, cookie: superCookie,
+      body: { sedes_modulos: { ambiental: ['Bogotá Samper', 'Bogotá Sur', 'Fontibón', 'Girardot', 'Tunja'] } },
+    });
+  });
+
+  test('sedes_modulos: cada módulo configurado exige al menos una sede, igual que Biomédica', async () => {
+    const vacio = await call(admin, {
+      method: 'PATCH', query: { resource: 'empresas', id: 'MACROMED' }, cookie: superCookie,
+      body: { sedes_modulos: { ambiental: [] } },
+    });
+    assert.equal(vacio.status, 422, JSON.stringify(vacio.body));
   });
 
   test('modulos_desactivados: una empresa puede no participar en Ambiental, sin perder sus registros ya creados', async () => {
