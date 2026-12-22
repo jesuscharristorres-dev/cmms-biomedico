@@ -7,7 +7,7 @@
 import { useContext, useState } from 'react';
 import {
   Leaf, LayoutDashboard, FolderOpen, Trash2, Building2, Truck, ShieldCheck, ListChecks,
-  CalendarClock, X, Menu, UserCog, AlertTriangle, Lock, Settings,
+  CalendarClock, X, Menu, UserCog, AlertTriangle, Lock, Settings, FileCheck2,
 } from 'lucide-react';
 import GestionAmbiental from './GestionAmbiental';
 import AuthUserContext from '../context/AuthUserContext.js';
@@ -28,7 +28,8 @@ const GRUPOS_SECCIONES = [
   ] },
   { titulo: 'Gestión documental', items: [
     { key: 'documentos', label: 'Biblioteca documental', icon: FolderOpen },
-    { key: 'manifiestos', label: 'Manifiestos y certificados', icon: Truck },
+    { key: 'manifiestos', label: 'Manifiestos', icon: Truck },
+    { key: 'certificados', label: 'Certificados', icon: FileCheck2 },
     { key: 'gestores', label: 'Gestores ambientales', icon: Building2 },
   ] },
   { titulo: 'Gestión ambiental', items: [

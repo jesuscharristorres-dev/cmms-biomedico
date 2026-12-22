@@ -407,13 +407,17 @@ function GestoresAmbiental({ t, empresa, accent, readOnly, notificar }) {
 }
 
 /* ---------------------------------------------------------------- */
-/* MANIFIESTOS + CERTIFICADOS                                        */
+/* MANIFIESTOS                                                       */
 /* ---------------------------------------------------------------- */
+// El certificado de disposición final vive como un sub-dato DEL manifiesto (no hay una
+// colección propia de "certificados" en el backend: amb.vincularCertificado lo cuelga del
+// manifiesto por su id) — pero a pedido del usuario se separan en dos pantallas distintas del
+// menú: aquí solo manifiestos (crear, listar), y en CertificadosAmbiental solo certificados
+// (vincular/consultar), ambas leyendo la misma lista de manifiestos.
 function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
   const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa, sede), [empresa, sede]);
   const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
   const [formAbierto, setFormAbierto] = useState(false);
-  const [certificarId, setCertificarId] = useState(null);
   const sedesEmpresa = empresa !== 'TODAS' ? (sedesDeModulo(companyOf(empresa), 'ambiental')) : [];
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!manifiestos) return <Cargando t={t} />;
@@ -421,7 +425,7 @@ function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar })
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Manifiestos y certificados de disposición final</h2>
+        <h2 className="text-lg font-bold">Manifiestos de disposición final</h2>
         {!readOnly && <Boton color={accent} icono={Plus} variante="primario" onClick={() => setFormAbierto(true)} disabled={!gestores?.length}>Nuevo manifiesto</Boton>}
       </div>
       {!gestores?.length && <p className={`text-xs ${t.muted}`}>Registra primero un gestor ambiental para poder crear manifiestos.</p>}
@@ -432,7 +436,7 @@ function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar })
         { key: 'tipoResiduo', label: 'Residuo', render: m => `${m.tipoResiduo} (${m.cantidad ?? '—'} ${m.unidad})` },
         { key: 'certificado', label: 'Certificado', render: m => m.certificado
           ? <Pill color="#16A34A">N° {m.certificado.numero}</Pill>
-          : (!readOnly && <button onClick={(e) => { e.stopPropagation(); setCertificarId(m.id); }} className="text-2xs font-semibold underline" style={{ color: accent }}>Vincular certificado</button>) },
+          : <Pill color="#D97706">Pendiente</Pill> },
       ]} />
       {formAbierto && (
         <FormularioModal t={t} titulo="Nuevo manifiesto" color={accent} textoGuardar="Crear"
@@ -450,6 +454,41 @@ function ManifiestosAmbiental({ t, empresa, sede, accent, readOnly, notificar })
           onGuardar={async (datos) => { await amb.crearManifiesto(empresa, datos); notificar('Manifiesto creado.'); recargar(); }}
         />
       )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* CERTIFICADOS                                                      */
+/* ---------------------------------------------------------------- */
+function CertificadosAmbiental({ t, empresa, sede, accent, readOnly, notificar }) {
+  const { datos: manifiestos, error, recargar } = useDatos(() => amb.listarManifiestos(empresa, sede), [empresa, sede]);
+  const { datos: gestores } = useDatos(() => amb.listarGestores(empresa), [empresa]);
+  const [certificarId, setCertificarId] = useState(null);
+  if (error) return <ErrorCarga t={t} mensaje={error} />;
+  if (!manifiestos) return <Cargando t={t} />;
+  const nombreGestor = (id) => gestores?.find(g => g.id === id)?.razonSocial || id;
+  const pendientes = manifiestos.filter(m => !m.certificado).length;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Certificados de disposición final</h2>
+        {!readOnly && pendientes > 0 && <span className={`text-2xs ${t.muted}`}>{pendientes} manifiesto{pendientes === 1 ? '' : 's'} sin certificado</span>}
+      </div>
+      <Tabla t={t} vacio="No hay manifiestos registrados todavía." filas={manifiestos} columnas={[
+        { key: 'numeroManifiesto', label: 'N° manifiesto', render: m => <span className="font-semibold">{m.numeroManifiesto}</span> },
+        { key: 'gestorId', label: 'Gestor', render: m => nombreGestor(m.gestorId) },
+        { key: 'certificadoNumero', label: 'N° certificado', render: m => m.certificado ? m.certificado.numero : '—' },
+        { key: 'fechaDisposicion', label: 'Fecha de disposición', render: m => m.certificado ? fmtFecha(m.certificado.fechaDisposicion) : '—' },
+        { key: 'archivo', label: 'Archivo', render: m => m.certificado?.archivo
+          ? <a href={m.certificado.archivo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-2xs font-semibold underline" style={{ color: accent }} onClick={(e) => e.stopPropagation()}><ExternalLink size={12} /> Ver</a>
+          : '—' },
+        { key: 'estado', label: 'Estado', render: m => m.certificado
+          ? <Pill color="#16A34A">Vinculado</Pill>
+          : (!readOnly
+              ? <button onClick={(e) => { e.stopPropagation(); setCertificarId(m.id); }} className="text-2xs font-semibold underline" style={{ color: accent }}>Vincular certificado</button>
+              : <Pill color="#D97706">Pendiente</Pill>) },
+      ]} />
       {certificarId && (
         <FormularioModal t={t} titulo="Vincular certificado de disposición final" color={accent} textoGuardar="Vincular"
           onClose={() => setCertificarId(null)}
@@ -914,6 +953,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
       {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'manifiestos' && <ManifiestosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
+      {seccion === 'certificados' && <CertificadosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'auditorias' && <AuditoriasAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'planes' && <PlanesAmbiental t={t} empresa={empresa} sede={sede} />}
       {seccion === 'actividades' && <ActividadesAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
