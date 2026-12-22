@@ -32,7 +32,7 @@ import { HttpError, withErrors, methodNotAllowed } from '../lib/http.js';
 import {
   resumenCategorias, resumenTablero, resumenPorSede,
   listarCategorias, crearCategoria, actualizarCategoria, cambiarEstadoCategoria,
-  listarDocumentos, obtenerDocumento, crearDocumento, actualizarDocumento, reemplazarArchivoDocumento, archivarDocumento,
+  listarDocumentos, obtenerDocumento, crearDocumento, actualizarDocumento, reemplazarArchivoDocumento, archivarDocumento, eliminarDocumento,
   listarResiduos, crearResiduo, actualizarResiduo, eliminarResiduo,
   listarGestores, crearGestor, actualizarGestor, agregarAutorizacionGestor,
   listarManifiestos, crearManifiesto, vincularCertificado,
@@ -106,6 +106,10 @@ export default withErrors('api/ambiental', 'No se pudo acceder a la base de dato
   }
   if (accion === 'archivarDocumento') {
     return res.status(200).json({ documento: await archivarDocumento(ctx, body.id, usuario) });
+  }
+  if (accion === 'eliminarDocumento') {
+    await eliminarDocumento(ctx, body.id, usuario);
+    return res.status(200).json({ ok: true });
   }
 
   // Residuos

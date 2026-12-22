@@ -137,6 +137,13 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
 function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notificar }) {
   const [formEnlace, setFormEnlace] = useState(false);
   const [formRechazo, setFormRechazo] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const eliminar = async () => {
+    await amb.eliminarDocumento(doc.id);
+    notificar('Documento eliminado.');
+    onGuardado();
+    onClose();
+  };
   const transicion = async (datos, mensaje) => {
     await amb.actualizarDocumento(doc.id, datos);
     notificar(mensaje);
@@ -223,7 +230,26 @@ function DetalleDocumento({ t, doc, accent, onClose, onGuardado, readOnly, notif
             </Boton>
           </div>
         )}
+        {!readOnly && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Boton pequeno color="#DC2626" icono={Trash2} onClick={() => setConfirmarEliminar(true)}>
+              Eliminar
+            </Boton>
+          </div>
+        )}
       </div>
+      {confirmarEliminar && (
+        <Modal t={t} titulo="¿Eliminar documento?" onClose={() => setConfirmarEliminar(false)} ancho="max-w-sm" pie={
+          <>
+            <Boton onClick={() => setConfirmarEliminar(false)}>Cancelar</Boton>
+            <Boton color="#DC2626" icono={Trash2} onClick={eliminar}>Eliminar</Boton>
+          </>
+        }>
+          <p className="text-xs">
+            {doc.nombre ? `"${doc.nombre}" se ` : 'Se '}eliminará por completo, incluidas sus versiones anteriores. Esta acción no se puede deshacer.
+          </p>
+        </Modal>
+      )}
       {formEnlace && (
         <FormularioModal t={t} titulo="Cargar enlace del documento" color={accent} textoGuardar="Guardar"
           onClose={() => setFormEnlace(false)}
