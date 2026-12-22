@@ -50,6 +50,7 @@ export const crearDocumento = (empresa, datos) => enviar('crearDocumento', { emp
 export const actualizarDocumento = (id, datos) => enviar('actualizarDocumento', { id, datos });
 export const reemplazarArchivoDocumento = (id, archivo) => enviar('reemplazarArchivoDocumento', { id, archivo });
 export const archivarDocumento = (id) => enviar('archivarDocumento', { id });
+export const eliminarDocumento = (id) => enviar('eliminarDocumento', { id });
 
 /* ---- residuos ---- */
 export const listarResiduos = async (empresa, sede) => (await leer({ recurso: 'residuos', ...filtroEmpresa(empresa), ...filtroSede(sede) })).residuos;
