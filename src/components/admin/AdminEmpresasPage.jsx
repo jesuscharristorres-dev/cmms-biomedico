@@ -3,42 +3,28 @@ import { useState, useEffect } from 'react';
 import { Search, Plus, Save, Pencil, Power, MapPin, Link2 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi.js';
 import { setCompanies } from '../../data/empresas.js';
-import { MODULOS_INFO, MODULOS_CON_SEDES_PROPIAS } from '../../data/modulos.js';
+import { MODULOS_INFO } from '../../data/modulos.js';
 import { Button, Badge, Field, TextInput, SelectInput } from '../ui.jsx';
 import { ESTADO_HEX } from '../../data/estadoHex.js';
 import { AdminMensaje, FieldError, AdminModal, ChipToggle } from './AdminPrimitives.jsx';
 
 /* ---------- Empresas ---------- */
 
-function EmpresaFormModal({ t, accent, empresa, moduloInicial, onClose, onSaved }) {
+// Formulario de la empresa en sí (Biomédica): nombre, datos de contacto, y sus propias sedes
+// (`sedes`). Los demás módulos NUNCA aparecen ni se tocan aquí — cada uno se edita por
+// separado en ModuloSedesModal, para que sea imposible escribir por error en las sedes de otro
+// módulo (ver ModuloSedesModal más abajo, por qué).
+function EmpresaFormModal({ t, accent, empresa, onClose, onSaved }) {
   const editando = !!empresa;
   const [form, setForm] = useState(() => ({
     nombre: empresa?.nombre || '', nit: empresa?.nit || '', direccion: empresa?.direccion || '',
     telefono: empresa?.telefono || '', email: empresa?.email || '', estado: empresa?.estado || 'activo',
     color: empresa?.color || '#2F8FD1', sedes: (empresa?.sedes || []).join('\n'),
   }));
-  // Por módulo (rrhh, ambiental): sedes propias, distintas de las de Biomédica arriba. Vacío =
-  // ese módulo usa las mismas de Biomédica. Un módulo solo se "activa" (aparece su textarea)
-  // si ya tiene sedes configuradas, o si se abrió el formulario desde ese módulo en la vista
-  // "Ver por módulo"; si no, el chip queda disponible para activarlo.
-  const sedesModulos = empresa?.sedes_modulos || {};
-  const [sedesPorModulo, setSedesPorModulo] = useState(() => {
-    const init = {};
-    MODULOS_CON_SEDES_PROPIAS.forEach(m => { init[m.key] = (sedesModulos[m.key] || []).join('\n'); });
-    return init;
-  });
-  const [modulosActivos, setModulosActivos] = useState(() => new Set(
-    MODULOS_CON_SEDES_PROPIAS.filter(m => (sedesModulos[m.key] || []).length || m.key === moduloInicial).map(m => m.key),
-  ));
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const patch = (k, v) => { setForm(f => ({ ...f, [k]: v })); setErrores(e => ({ ...e, [k]: undefined })); };
-  const toggleModulo = (key) => setModulosActivos(s => {
-    const n = new Set(s);
-    n.has(key) ? n.delete(key) : n.add(key);
-    return n;
-  });
 
   const guardar = async () => {
     const locales = {};
@@ -49,13 +35,7 @@ function EmpresaFormModal({ t, accent, empresa, moduloInicial, onClose, onSaved 
     setGuardando(true);
     setError('');
     try {
-      const sedes_modulos = {};
-      MODULOS_CON_SEDES_PROPIAS.forEach(m => {
-        sedes_modulos[m.key] = modulosActivos.has(m.key)
-          ? sedesPorModulo[m.key].split(/[\n,]/).map(x => x.trim()).filter(Boolean)
-          : [];
-      });
-      const body = { ...form, sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean), sedes_modulos };
+      const body = { ...form, sedes: form.sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean) };
       const data = editando
         ? await adminApi('empresas', { method: 'PATCH', id: empresa.id, body })
         : await adminApi('empresas', { method: 'POST', body });
@@ -88,36 +68,65 @@ function EmpresaFormModal({ t, accent, empresa, moduloInicial, onClose, onSaved 
           </div>
           <FieldError error={errores.color} />
         </Field>
-        <Field label="Sedes (una por línea) *">
+        <Field label="Sedes en Biomédica (una por línea) *">
           <textarea rows={4} value={form.sedes} onChange={e => patch('sedes', e.target.value)}
             className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
           <FieldError error={errores.sedes} />
         </Field>
       </div>
       {!editando && <p className={`text-3xs mt-3 ${t.muted}`}>El identificador interno de la empresa se genera a partir del nombre y no cambia aunque luego se edite el nombre.</p>}
+      <p className={`text-3xs mt-3 ${t.muted}`}>
+        Esta lista de sedes es solo de Biomédica. Gestión Humana y Gestión Ambiental tienen cada una la suya propia —
+        edítalas desde "Ver sedes por módulo" arriba, eligiendo ese módulo.
+      </p>
+    </AdminModal>
+  );
+}
 
-      <div className="mt-4 pt-4 border-t border-dashed">
-        <div className="text-2xs font-semibold mb-1">Sedes por módulo</div>
-        <p className={`text-3xs mb-2 ${t.muted}`}>
-          No siempre un módulo necesita las mismas sedes que Biomédica arriba. Activa un módulo para darle su propia
-          lista; si lo dejas apagado, usa las sedes de Biomédica.
-        </p>
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {MODULOS_CON_SEDES_PROPIAS.map(m => (
-            <ChipToggle key={m.key} t={t} icon={m.icon} color={m.color} active={modulosActivos.has(m.key)} onClick={() => toggleModulo(m.key)}>
-              {m.label}
-            </ChipToggle>
-          ))}
-        </div>
-        {MODULOS_CON_SEDES_PROPIAS.filter(m => modulosActivos.has(m.key)).map(m => (
-          <Field key={m.key} label={`Sedes en ${m.label} (una por línea)`}>
-            <textarea rows={3} value={sedesPorModulo[m.key]} onChange={e => setSedesPorModulo(s => ({ ...s, [m.key]: e.target.value }))}
-              placeholder="Vacío = usar las mismas sedes de Biomédica arriba"
-              className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
-            <FieldError error={errores.sedes_modulos} />
-          </Field>
-        ))}
-      </div>
+// Editor de las sedes de UN módulo (Gestión Humana o Gestión Ambiental) para una empresa — y
+// de nada más. Antes esto vivía como una sección más dentro de EmpresaFormModal, junto a las
+// sedes de Biomédica en la misma pantalla: eso llevó a escribir por error en el campo de
+// Biomédica estando parado en Ambiental (lo reportó Jesús). Ahora cada módulo tiene su propio
+// diálogo, enfocado solo en sus sedes, para que no se pueda tocar por accidente lo de otro.
+function ModuloSedesModal({ t, accent, empresa, modulo, onClose, onSaved }) {
+  const info = MODULOS_INFO.find(m => m.key === modulo);
+  const [sedes, setSedes] = useState((empresa.sedes_modulos?.[modulo] || []).join('\n'));
+  const [error, setError] = useState('');
+  const [errorSedes, setErrorSedes] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  const guardar = async () => {
+    if (!sedes.split(/[\n,]/).some(x => x.trim())) { setErrorSedes('Agrega al menos una sede.'); return; }
+    setGuardando(true);
+    setError('');
+    setErrorSedes('');
+    try {
+      const body = { sedes_modulos: { [modulo]: sedes.split(/[\n,]/).map(x => x.trim()).filter(Boolean) } };
+      const data = await adminApi('empresas', { method: 'PATCH', id: empresa.id, body });
+      onSaved(data.empresa);
+    } catch (err) {
+      setError(err.message);
+      if (err.details?.sedes_modulos) setErrorSedes(err.details.sedes_modulos);
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <AdminModal t={t} accent={accent} subtitulo={`${info?.label || modulo} · ${empresa.nombre}`} titulo="Sedes de este módulo" onClose={onClose}
+      footer={<>
+        <Button variant="outline" t={t} onClick={onClose}>Cancelar</Button>
+        <Button variant="primary" accent={accent} icon={Save} disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
+      </>}>
+      <AdminMensaje msg={error ? { type: 'error', text: error } : null} />
+      <p className={`text-2xs mb-3 ${t.muted}`}>
+        Estas sedes son solo de {info?.label || modulo} para {empresa.nombre} — no tocan ni se ven afectadas por las sedes de
+        Biomédica ni las de ningún otro módulo.
+      </p>
+      <Field label={`Sedes en ${info?.label || modulo} (una por línea) *`}>
+        <textarea rows={6} value={sedes} onChange={e => setSedes(e.target.value)} autoFocus
+          className={`w-full rounded-md px-2.5 py-2 text-xs border ${t.input}`} />
+        <FieldError error={errorSedes} />
+      </Field>
     </AdminModal>
   );
 }
@@ -186,7 +195,8 @@ function RegistrosSinEmpresa({ t, accent, empresas, onDataChanged }) {
 export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
   const [empresas, setEmpresas] = useState(null);
   const [busqueda, setBusqueda] = useState('');
-  const [modal, setModal] = useState(null); // null | 'nueva' | empresa
+  const [modal, setModal] = useState(null); // null | 'nueva' | empresa — EmpresaFormModal (Biomédica)
+  const [moduloModal, setModuloModal] = useState(null); // null | empresa — ModuloSedesModal (moduloVista)
   const [msg, setMsg] = useState(null);
   // "Ver por módulo": en qué módulo hay que pensar las sedes de cada empresa. Biomédica son
   // las sedes base (`sedes`); los demás son las que se configuren en `sedes_modulos` (o, si no
@@ -240,9 +250,9 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
 
   const q = busqueda.trim().toLowerCase();
   const lista = (empresas || []).filter(e => !q || [e.nombre, e.nit, e.email, e.id].filter(Boolean).join(' ').toLowerCase().includes(q));
-  // Sedes de una empresa EN el módulo que se está viendo (Biomédica = la lista base).
-  const sedesEnVista = (e) => (moduloVista === 'biomedica' ? e.sedes : (e.sedes_modulos?.[moduloVista]?.length ? e.sedes_modulos[moduloVista] : e.sedes)) || [];
-  const tienePropias = (e) => moduloVista !== 'biomedica' && (e.sedes_modulos?.[moduloVista]?.length > 0);
+  // Sedes de una empresa EN el módulo que se está viendo — cada módulo tiene las suyas
+  // propias, nunca las de Biomédica (ver sedesDeModulo() en lib/empresas.js).
+  const sedesEnVista = (e) => (moduloVista === 'biomedica' ? e.sedes : e.sedes_modulos?.[moduloVista]) || [];
 
   return (
     <div>
@@ -296,12 +306,11 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
                   {(e.telefono || e.email) && <div>{[e.telefono, e.email].filter(Boolean).join(' · ')}</div>}
                   <div>
                     {sedesEnVista(e).length} sede{sedesEnVista(e).length !== 1 ? 's' : ''}
-                    {moduloVista !== 'biomedica' && !tienePropias(e) && ' (mismas de Biomédica)'}
                     {' · '}<b>{e.usuarios}</b> usuario{e.usuarios !== 1 ? 's' : ''}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" t={t} icon={Pencil} onClick={() => setModal(e)}>
+                  <Button size="sm" t={t} icon={Pencil} onClick={() => (moduloVista === 'biomedica' ? setModal(e) : setModuloModal(e))}>
                     {moduloVista === 'biomedica' ? 'Editar' : `Editar sedes de ${MODULOS_INFO.find(m => m.key === moduloVista)?.label}`}
                   </Button>
                   {moduloVista !== 'biomedica' && (
@@ -320,11 +329,19 @@ export default function AdminEmpresasPage({ t, accent, onDataChanged }) {
       {empresas && <RegistrosSinEmpresa t={t} accent={accent} empresas={empresas} onDataChanged={onDataChanged} />}
 
       {modal && (
-        <EmpresaFormModal t={t} accent={accent} empresa={modal === 'nueva' ? null : modal}
-          moduloInicial={moduloVista !== 'biomedica' ? moduloVista : null} onClose={() => setModal(null)}
+        <EmpresaFormModal t={t} accent={accent} empresa={modal === 'nueva' ? null : modal} onClose={() => setModal(null)}
           onSaved={async (emp, editado) => {
             setModal(null);
             setMsg({ type: 'success', text: `Empresa ${emp.nombre} ${editado ? 'actualizada' : 'creada'} correctamente.` });
+            await refrescarGlobal();
+          }} />
+      )}
+
+      {moduloModal && (
+        <ModuloSedesModal t={t} accent={accent} empresa={moduloModal} modulo={moduloVista} onClose={() => setModuloModal(null)}
+          onSaved={async (emp) => {
+            setModuloModal(null);
+            setMsg({ type: 'success', text: `Sedes de ${MODULOS_INFO.find(m => m.key === moduloVista)?.label} actualizadas para ${emp.nombre}.` });
             await refrescarGlobal();
           }} />
       )}

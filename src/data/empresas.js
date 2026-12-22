@@ -41,8 +41,9 @@ export function empresaToCompany(e) {
     color,
     gradient: base && base.color === color ? base.gradient : `linear-gradient(135deg, ${color} 0%, ${shade(color, 0.25)} 100%)`,
     sedes: Array.isArray(e.sedes) && e.sedes.length ? e.sedes : ['Principal'],
-    // `sedesModulos`: por módulo, la lista de sedes propia cuando la empresa la configuró
-    // distinta de `sedes` (ver sedesDeModulo() más abajo y lib/empresas.js → sedes_modulos).
+    // `sedesModulos`: por módulo, SU PROPIA lista de sedes — independiente de `sedes`
+    // (Biomédica) desde que se crea la empresa (ver sedesDeModulo() más abajo y
+    // lib/empresas.js → sedes_modulos / nuevaEmpresaBase).
     sedesModulos: e.sedes_modulos && typeof e.sedes_modulos === 'object' ? e.sedes_modulos : {},
     // `modulosDesactivados`: módulos opcionales en los que esta empresa NO participa — ver
     // participaEnModulo() más abajo y lib/empresas.js → modulos_desactivados.
@@ -51,12 +52,13 @@ export function empresaToCompany(e) {
   };
 }
 
-/** Sedes que debe usar un módulo para esta empresa (ya resuelta vía COMPANIES/companyOf): las
- * suyas propias si las tiene, o si no, las mismas de Biomédica — mismo criterio que
- * sedesDeModulo() en lib/empresas.js. */
+/** Sedes propias de un módulo para esta empresa (ya resuelta vía COMPANIES/companyOf) — nunca
+ * las de Biomédica (`sedes`): mismo criterio que sedesDeModulo() en lib/empresas.js. Para
+ * 'biomedica' son `sedes`. */
 export function sedesDeModulo(company, modulo) {
+  if (modulo === 'biomedica') return company?.sedes || [];
   const propias = company?.sedesModulos?.[modulo];
-  return (Array.isArray(propias) && propias.length ? propias : company?.sedes) || [];
+  return Array.isArray(propias) ? propias : [];
 }
 
 // Módulos "opcionales" en los que una empresa puede no participar — mismo criterio que
