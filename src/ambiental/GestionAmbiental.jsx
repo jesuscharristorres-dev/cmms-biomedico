@@ -12,6 +12,9 @@ import {
   ExternalLink, Link2, History, Archive, Check, MapPin, Send, XCircle, RotateCcw,
   Calendar, ChevronLeft, ChevronRight,
 } from 'lucide-react';
+import {
+  BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid,
+} from 'recharts';
 import * as amb from './ambientalService';
 import { companyOf, sedesDeModulo } from '../data/empresas.js';
 import {
@@ -44,16 +47,107 @@ function Cargando({ t, texto = 'Cargando…' }) {
   return <div className={`py-20 text-center text-sm ${t.muted}`}>{texto}</div>;
 }
 
+// KPI "flotante": se eleva con sombra y un resplandor del color propio al pasar el cursor —
+// mismo dato de siempre, presentación con más peso visual.
 function Kpi({ t, label, valor, sub, color, icono: Icono }) {
   return (
-    <div className={`rounded-2xl border p-4 relative overflow-hidden ${t.panel} ${t.border}`}>
+    <div className={`group rounded-2xl border p-4 relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${t.panel} ${t.border}`}>
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+        style={{ background: `radial-gradient(160px 90px at 100% 0%, ${color}22, transparent 70%)` }} aria-hidden="true" />
       <div className="absolute top-0 left-0 w-full h-[3px]" style={{ background: color }} />
-      <div className="flex items-start justify-between gap-2">
+      <div className="relative flex items-start justify-between gap-2">
         <div className={`text-3xs uppercase tracking-wide font-semibold ${t.muted}`}>{label}</div>
-        <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: color + '1A', color }}><Icono size={16} /></span>
+        <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: `linear-gradient(135deg, ${color}29 0%, ${color}0d 100%)`, color }}><Icono size={17} /></span>
       </div>
-      <div className="text-3xl font-bold font-mono mt-1" style={{ color }}>{valor}</div>
-      {sub && <div className={`text-2xs mt-1 ${t.muted}`}>{sub}</div>}
+      <div className="relative text-3xl font-bold font-mono mt-1.5" style={{ color }}>{valor}</div>
+      {sub && <div className={`relative text-2xs mt-1 ${t.muted}`}>{sub}</div>}
+    </div>
+  );
+}
+
+// Mismo estilo de tooltip de recharts que el tablero de Biomédica (src/components/dashboard),
+// adaptado a superficie clara.
+const estiloTooltip = { background: '#0f172a', border: 'none', borderRadius: 8, fontSize: 12, color: '#f1f5f9' };
+
+function Leyenda({ t, items }) {
+  return (
+    <div className="flex flex-wrap gap-x-3 gap-y-1.5 justify-center mt-1">
+      {items.map((e, i) => (
+        <span key={i} className="flex items-center gap-1 text-3xs">
+          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: e.fill }} />
+          <span className={t.muted}>{e.name}</span>
+          <span className="font-mono font-semibold">{e.value}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Dona de estado documental: mismos 4 estados y colores que las tarjetas KPI de arriba, solo
+// que aquí se ve la proporción de un vistazo. Sin documentos no se dibuja un donut vacío.
+function DonutDocumentos({ t, d, accent }) {
+  const data = [
+    { name: 'Vigentes', value: d.vigentes, fill: '#16A34A' },
+    { name: 'Por vencer', value: d.porVencer, fill: '#D97706' },
+    { name: 'Vencidos', value: d.vencidos, fill: '#DC2626' },
+    { name: 'Pendientes', value: d.pendientes, fill: '#64748B' },
+  ].filter(e => e.value > 0);
+  return (
+    <div className={`rounded-2xl border p-5 ${t.panel} ${t.border}`}>
+      <div className={`text-2xs uppercase tracking-wide font-semibold mb-1 ${t.muted}`}>Estado documental</div>
+      {data.length === 0 ? (
+        <p className={`text-xs text-center py-16 ${t.muted}`}>Aún no hay documentos cargados.</p>
+      ) : (
+        <>
+          <div className="relative">
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={data} dataKey="value" nameKey="name" innerRadius={54} outerRadius={78} paddingAngle={3} stroke="none">
+                  {data.map((e, i) => <Cell key={i} fill={e.fill} />)}
+                </Pie>
+                <Tooltip contentStyle={estiloTooltip} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ top: -8 }}>
+              <div className="text-2xl font-bold font-mono" style={{ color: accent }}>{d.total}</div>
+              <div className={`text-3xs uppercase ${t.muted}`}>documentos</div>
+            </div>
+          </div>
+          <Leyenda t={t} items={data} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// Barra horizontal de actividad operativa: compara registros de residuos, manifiestos,
+// auditorías y hallazgos abiertos — mismos colores que sus tarjetas KPI.
+function BarraOperativa({ t, o }) {
+  const data = [
+    { name: 'Residuos', value: o.registrosResiduos, fill: '#0D9488' },
+    { name: 'Manifiestos', value: o.manifiestosRegistrados, fill: '#2563EB' },
+    { name: 'Auditorías', value: o.auditoriasRealizadas, fill: '#7C3AED' },
+    { name: 'Hallazgos abiertos', value: o.hallazgosAbiertos, fill: '#DC2626' },
+  ];
+  const vacio = data.every(e => e.value === 0);
+  return (
+    <div className={`rounded-2xl border p-5 ${t.panel} ${t.border}`}>
+      <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Actividad operativa</div>
+      {vacio ? (
+        <p className={`text-xs text-center py-16 ${t.muted}`}>Aún no hay registros operativos.</p>
+      ) : (
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart data={data} layout="vertical" margin={{ left: 10, right: 16 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
+            <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={110} />
+            <Tooltip contentStyle={estiloTooltip} />
+            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={16}>
+              {data.map((e, i) => <Cell key={i} fill={e.fill} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }
@@ -72,8 +166,28 @@ function ComparacionSedes({ t, empresa, sede, accent }) {
   if (empresa === 'TODAS' || sede) return null;
   if (error) return null;
   if (!porSede || porSede.length === 0) return null;
+  const datosGrafico = porSede.map(s => ({
+    name: s.sede || 'Toda la empresa (sin sede)',
+    Vencidos: s.vencidos, 'Por vencer': s.porVencer, Pendientes: s.pendientes, Hallazgos: s.hallazgosAbiertos,
+  }));
+  const hayProblemas = datosGrafico.some(s => s.Vencidos || s['Por vencer'] || s.Pendientes || s.Hallazgos);
   return (
     <Card t={t} titulo="Comparación por sede" icono={MapPin} color={accent}>
+      {hayProblemas && (
+        <ResponsiveContainer width="100%" height={Math.max(140, datosGrafico.length * 42)}>
+          <BarChart data={datosGrafico} layout="vertical" margin={{ left: 10, right: 16 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
+            <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={130} />
+            <Tooltip contentStyle={estiloTooltip} />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Bar dataKey="Vencidos" stackId="s" fill="#DC2626" />
+            <Bar dataKey="Por vencer" stackId="s" fill="#D97706" />
+            <Bar dataKey="Pendientes" stackId="s" fill="#64748B" />
+            <Bar dataKey="Hallazgos" stackId="s" fill="#7C3AED" radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
       <Tabla t={t} filas={porSede} columnas={[
         { key: 'sede', label: 'Sede', render: s => <span className="font-semibold">{s.sede || 'Toda la empresa (sin sede)'}</span> },
         { key: 'documentos', label: 'Documentos' },
@@ -124,6 +238,10 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
           <Kpi t={t} label="Auditorías realizadas" valor={o.auditoriasRealizadas} color="#7C3AED" icono={ShieldCheck} />
           <Kpi t={t} label="Hallazgos abiertos" valor={o.hallazgosAbiertos} sub={`${o.planesPendientes} planes pendientes`} color="#DC2626" icono={ListChecks} />
         </div>
+      </div>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <DonutDocumentos t={t} d={d} accent={accent} />
+        <BarraOperativa t={t} o={o} />
       </div>
       <ComparacionSedes t={t} empresa={empresa} sede={sede} accent={accent} />
     </div>
