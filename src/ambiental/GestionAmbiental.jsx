@@ -65,6 +65,69 @@ function Kpi({ t, label, valor, sub, color, icono: Icono }) {
   );
 }
 
+// Anillo de progreso en SVG puro (sin recharts): a diferencia de un donut de recharts, SIEMPRE
+// dibuja el aro completo — con 0 categorías completas se ve un aro vacío, nunca una caja en
+// blanco. Lo usa el encabezado de Inicio para "salud documental".
+function AnilloProgreso({ valor, total, color, size = 108, grosor = 11 }) {
+  const pct = total > 0 ? Math.min(1, valor / total) : 0;
+  const r = (size - grosor) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ffffff33" strokeWidth={grosor} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={grosor} strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset 700ms ease' }} />
+    </svg>
+  );
+}
+
+// Encabezado de Inicio: banda con gradiente del color activo — rompe la monotonía de tarjetas
+// blancas sobre fondo gris y siempre se ve "llena" (el aro y los chips existen aunque todo esté
+// en cero, a diferencia de un gráfico que se oculta sin datos).
+function HeroSaludDocumental({ d, o, accentGradient }) {
+  const completas = Math.max(0, d.categoriasTotal - d.categoriasIncompletas);
+  const pct = d.categoriasTotal > 0 ? Math.round((completas / d.categoriasTotal) * 100) : 0;
+  const enRiesgo = d.porVencer + d.vencidos;
+  const chips = [
+    { label: 'Documentos', valor: d.total, icono: FolderOpen },
+    { label: 'En riesgo', valor: enRiesgo, icono: AlertTriangle },
+    { label: 'Registros operativos', valor: o.registrosResiduos + o.manifiestosRegistrados + o.auditoriasRealizadas, icono: ShieldCheck },
+    { label: 'Hallazgos abiertos', valor: o.hallazgosAbiertos, icono: ListChecks },
+  ];
+  return (
+    <div className="rounded-2xl p-5 sm:p-6 relative overflow-hidden text-white" style={{ background: accentGradient }}>
+      <div className="absolute inset-0 opacity-20" style={{ background: 'radial-gradient(500px 260px at 100% 0%, #ffffff, transparent 60%)' }} aria-hidden="true" />
+      <div className="relative flex flex-wrap items-center gap-6">
+        <div className="relative shrink-0" style={{ width: 108, height: 108 }}>
+          <AnilloProgreso valor={completas} total={d.categoriasTotal} color="#ffffff" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div className="text-2xl font-bold font-mono">{pct}%</div>
+            <div className="text-[9px] uppercase tracking-wide opacity-80">completo</div>
+          </div>
+        </div>
+        <div className="min-w-[140px]">
+          <div className="text-2xs uppercase tracking-widest opacity-80 font-semibold">Salud documental</div>
+          <div className="text-sm font-semibold mt-0.5">{completas} de {d.categoriasTotal} categorías con documentos</div>
+          {d.categoriasIncompletas > 0 && (
+            <div className="text-2xs mt-1 opacity-90">{d.categoriasIncompletas} categoría{d.categoriasIncompletas === 1 ? '' : 's'} sin documentar todavía</div>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-3 ml-auto">
+          {chips.map((c, i) => {
+            const Icono = c.icono;
+            return (
+              <div key={i} className="rounded-xl px-3.5 py-2.5 min-w-[108px]" style={{ background: '#ffffff1f' }}>
+                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide opacity-80"><Icono size={12} /> {c.label}</div>
+                <div className="text-xl font-bold font-mono mt-0.5">{c.valor}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Mismo estilo de tooltip de recharts que el tablero de Biomédica (src/components/dashboard),
 // adaptado a superficie clara.
 const estiloTooltip = { background: '#0f172a', border: 'none', borderRadius: 8, fontSize: 12, color: '#f1f5f9' };
@@ -84,44 +147,47 @@ function Leyenda({ t, items }) {
 }
 
 // Dona de estado documental: mismos 4 estados y colores que las tarjetas KPI de arriba, solo
-// que aquí se ve la proporción de un vistazo. Sin documentos no se dibuja un donut vacío.
+// que aquí se ve la proporción de un vistazo. Sin documentos se dibuja igual, como un aro vacío
+// (AnilloProgreso en vez de recharts) — la tarjeta nunca se reduce a un simple texto.
 function DonutDocumentos({ t, d, accent }) {
   const data = [
     { name: 'Vigentes', value: d.vigentes, fill: '#16A34A' },
     { name: 'Por vencer', value: d.porVencer, fill: '#D97706' },
     { name: 'Vencidos', value: d.vencidos, fill: '#DC2626' },
     { name: 'Pendientes', value: d.pendientes, fill: '#64748B' },
-  ].filter(e => e.value > 0);
+  ];
+  const conDatos = data.filter(e => e.value > 0);
   return (
     <div className={`rounded-2xl border p-5 ${t.panel} ${t.border}`}>
       <div className={`text-2xs uppercase tracking-wide font-semibold mb-1 ${t.muted}`}>Estado documental</div>
-      {data.length === 0 ? (
-        <p className={`text-xs text-center py-16 ${t.muted}`}>Aún no hay documentos cargados.</p>
-      ) : (
-        <>
-          <div className="relative">
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={data} dataKey="value" nameKey="name" innerRadius={54} outerRadius={78} paddingAngle={3} stroke="none">
-                  {data.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                </Pie>
-                <Tooltip contentStyle={estiloTooltip} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ top: -8 }}>
-              <div className="text-2xl font-bold font-mono" style={{ color: accent }}>{d.total}</div>
-              <div className={`text-3xs uppercase ${t.muted}`}>documentos</div>
-            </div>
-          </div>
-          <Leyenda t={t} items={data} />
-        </>
-      )}
+      <div className="relative flex items-center justify-center" style={{ height: 180 }}>
+        {conDatos.length > 0 ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={conDatos} dataKey="value" nameKey="name" innerRadius={54} outerRadius={78} paddingAngle={3} stroke="none">
+                {conDatos.map((e, i) => <Cell key={i} fill={e.fill} />)}
+              </Pie>
+              <Tooltip contentStyle={estiloTooltip} />
+            </PieChart>
+          </ResponsiveContainer>
+        ) : (
+          <AnilloProgreso valor={0} total={1} color="#CBD5E1" size={156} grosor={20} />
+        )}
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <div className="text-2xl font-bold font-mono" style={{ color: accent }}>{d.total}</div>
+          <div className={`text-3xs uppercase ${t.muted}`}>documentos</div>
+        </div>
+      </div>
+      {conDatos.length > 0
+        ? <Leyenda t={t} items={conDatos} />
+        : <p className={`text-2xs text-center mt-1 ${t.muted}`}>Aún no hay documentos cargados.</p>}
     </div>
   );
 }
 
 // Barra horizontal de actividad operativa: compara registros de residuos, manifiestos,
-// auditorías y hallazgos abiertos — mismos colores que sus tarjetas KPI.
+// auditorías y hallazgos abiertos — mismos colores que sus tarjetas KPI. El eje y la cuadrícula
+// se dibujan siempre, aunque todas las barras estén en cero, para que la tarjeta no se vea plana.
 function BarraOperativa({ t, o }) {
   const data = [
     { name: 'Residuos', value: o.registrosResiduos, fill: '#0D9488' },
@@ -133,21 +199,18 @@ function BarraOperativa({ t, o }) {
   return (
     <div className={`rounded-2xl border p-5 ${t.panel} ${t.border}`}>
       <div className={`text-2xs uppercase tracking-wide font-semibold mb-2 ${t.muted}`}>Actividad operativa</div>
-      {vacio ? (
-        <p className={`text-xs text-center py-16 ${t.muted}`}>Aún no hay registros operativos.</p>
-      ) : (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={data} layout="vertical" margin={{ left: 10, right: 16 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
-            <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={110} />
-            <Tooltip contentStyle={estiloTooltip} />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={16}>
-              {data.map((e, i) => <Cell key={i} fill={e.fill} />)}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      )}
+      <ResponsiveContainer width="100%" height={200}>
+        <BarChart data={data} layout="vertical" margin={{ left: 10, right: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
+          <XAxis type="number" domain={vacio ? [0, 1] : undefined} tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+          <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={110} />
+          <Tooltip contentStyle={estiloTooltip} />
+          <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={16} minPointSize={vacio ? 2 : 0}>
+            {data.map((e, i) => <Cell key={i} fill={vacio ? '#CBD5E1' : e.fill} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      {vacio && <p className={`text-2xs text-center -mt-2 ${t.muted}`}>Aún no hay registros operativos.</p>}
     </div>
   );
 }
@@ -173,21 +236,20 @@ function ComparacionSedes({ t, empresa, sede, accent }) {
   const hayProblemas = datosGrafico.some(s => s.Vencidos || s['Por vencer'] || s.Pendientes || s.Hallazgos);
   return (
     <Card t={t} titulo="Comparación por sede" icono={MapPin} color={accent}>
-      {hayProblemas && (
-        <ResponsiveContainer width="100%" height={Math.max(140, datosGrafico.length * 42)}>
-          <BarChart data={datosGrafico} layout="vertical" margin={{ left: 10, right: 16 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
-            <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={130} />
-            <Tooltip contentStyle={estiloTooltip} />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Bar dataKey="Vencidos" stackId="s" fill="#DC2626" />
-            <Bar dataKey="Por vencer" stackId="s" fill="#D97706" />
-            <Bar dataKey="Pendientes" stackId="s" fill="#64748B" />
-            <Bar dataKey="Hallazgos" stackId="s" fill="#7C3AED" radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      )}
+      <ResponsiveContainer width="100%" height={Math.max(140, datosGrafico.length * 42)}>
+        <BarChart data={datosGrafico} layout="vertical" margin={{ left: 10, right: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" horizontal={false} />
+          <XAxis type="number" domain={hayProblemas ? undefined : [0, 1]} tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+          <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={130} />
+          <Tooltip contentStyle={estiloTooltip} />
+          {hayProblemas && <Legend wrapperStyle={{ fontSize: 11 }} />}
+          <Bar dataKey="Vencidos" stackId="s" fill={hayProblemas ? '#DC2626' : '#CBD5E1'} minPointSize={hayProblemas ? 0 : 2} />
+          <Bar dataKey="Por vencer" stackId="s" fill={hayProblemas ? '#D97706' : '#CBD5E1'} />
+          <Bar dataKey="Pendientes" stackId="s" fill={hayProblemas ? '#64748B' : '#CBD5E1'} />
+          <Bar dataKey="Hallazgos" stackId="s" fill={hayProblemas ? '#7C3AED' : '#CBD5E1'} radius={[0, 4, 4, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+      {!hayProblemas && <p className={`text-2xs text-center -mt-2 mb-2 ${t.muted}`}>Ninguna sede tiene vencidos, pendientes o hallazgos abiertos todavía.</p>}
       <Tabla t={t} filas={porSede} columnas={[
         { key: 'sede', label: 'Sede', render: s => <span className="font-semibold">{s.sede || 'Toda la empresa (sin sede)'}</span> },
         { key: 'documentos', label: 'Documentos' },
@@ -200,7 +262,7 @@ function ComparacionSedes({ t, empresa, sede, accent }) {
   );
 }
 
-function InicioAmbiental({ t, empresa, sede, accent }) {
+function InicioAmbiental({ t, empresa, sede, accent, accentGradient }) {
   const { datos: resumen, error } = useDatos(() => amb.obtenerResumen(empresa, sede), [empresa, sede]);
   if (error) return <ErrorCarga t={t} mensaje={error} />;
   if (!resumen) return <Cargando t={t} texto="Cargando indicadores…" />;
@@ -208,6 +270,7 @@ function InicioAmbiental({ t, empresa, sede, accent }) {
   const o = resumen.indicadoresOperativos;
   return (
     <div className="space-y-5">
+      <HeroSaludDocumental d={d} o={o} accentGradient={accentGradient} />
       {resumen.alertas.length > 0 && (
         <Card t={t} titulo="Alertas prioritarias" icono={AlertTriangle} color="#DC2626">
           <ul className={`divide-y ${t.border}`}>
@@ -1092,7 +1155,7 @@ export default function GestionAmbiental({ t, readOnly, empresaLabel, empresa = 
       </div>
       )}
 
-      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} sede={sede} accent={accent} />}
+      {seccion === 'inicio' && <InicioAmbiental t={t} empresa={empresa} sede={sede} accent={accent} accentGradient={gradiente} />}
       {seccion === 'documentos' && <DocumentosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'residuos' && <ResiduosAmbiental t={t} empresa={empresa} sede={sede} accent={accent} readOnly={readOnly} notificar={notificar} />}
       {seccion === 'gestores' && <GestoresAmbiental t={t} empresa={empresa} accent={accent} readOnly={readOnly} notificar={notificar} />}
